@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Folded Infinity: Black Hole Visualization</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.0/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+    <div id="info">
+        <h1>Folded Infinity: Black Hole Spacetime Connection</h1>
+        <p>A visualization of black holes as spacetime connections between our present universe and terminal expansion states</p>
+        <div id="controls">
+            <button id="toggle-animation">Pause</button>
+            <button id="toggle-info">Show Theory Details</button>
+        </div>
+        <div id="time-control">
+            <label for="time-slider">Time Evolution:</label>
+            <input type="range" id="time-slider" min="0" max="100" value="0">
+            <span id="time-label">Present</span>
+        </div>
+    </div>
+    <div id="info-panel" class="hidden">
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="overview">Overview</button>
+            <button class="tab-btn" data-tab="mathematical">Mathematical Model</button>
+            <button class="tab-btn" data-tab="implications">Implications</button>
+            <button class="tab-btn" data-tab="visualization">Visualization Guide</button>
+        </div>
+
+        <div id="overview" class="tab-content active">
+            <h2>Theoretical Framework</h2>
+            <p>This visualization demonstrates the "Folded Infinity" hypothesis, which reconceptualizes black holes as spacetime "folds" connecting our present universe with its ultimate fate in a Big Rip scenario.</p>
+            <p>Key elements:</p>
+            <ul>
+                <li><strong>Spacetime Folding:</strong> Black holes represent regions where spacetime has "folded," creating a direct connection between our cosmic present and the universe's terminal expansion state.</li>
+                <li><strong>Event Horizon:</strong> The boundary of this folding transformation, corresponding to the traditional event horizon.</li>
+                <li><strong>Singularity Reinterpretation:</strong> What appears as a gravitational singularity is actually a manifestation of an infinitely expanded spacetime region.</li>
+                <li><strong>Spaghettification:</strong> Experienced as the direct effect of terminal cosmic expansion forces rather than tidal gravitational effects.</li>
+            </ul>
+        </div>
+
+        <div id="mathematical" class="tab-content">
+            <h2>Mathematical Formulation</h2>
+            <p>The theory is mathematically described through several key equations:</p>
+
+            <h3>Spacetime Folding Transformation</h3>
+            <p>The transformation function \(\Phi\) maps our present spacetime to the terminal state:</p>
+            <p>\[\Phi: \mathcal{M}_{\text{present}} \rightarrow \mathcal{M}_{\text{terminal}}\]</p>
+
+            <h3>Event Horizon Definition</h3>
+            <p>The event horizon corresponds to the boundary of this transformation:</p>
+            <p>\[\partial\Phi = \{x \in \mathcal{M}_{\text{present}} : \lim_{y \to x} |\nabla\Phi(y)| \to \infty\}\]</p>
+
+            <h3>Metric Tensor Field</h3>
+            <p>The metric tensor inside the event horizon relates to the terminal state:</p>
+            <p>\[g_{\mu\nu}^{\text{interior}} = \Lambda(r) \cdot g_{\mu\nu}^{\text{terminal}}\]</p>
+            <p>Where \(\Lambda(r)\) is a scale function approaching infinity as r approaches zero.</p>
+
+            <h3>Tidal Forces Reinterpretation</h3>
+            <p>Tidal forces are reinterpreted as terminal expansion forces:</p>
+            <p>\[F_{\text{tidal}} = F_{\text{dark energy}}(\Phi(x))\]</p>
+
+            <h3>Time Evolution</h3>
+            <p>The time slider demonstrates how the black hole and spacetime evolve as the universe approaches the Big Rip scenario:</p>
+            <p>\[R_{\text{event horizon}}(t) \propto R_{\text{initial}} \cdot (1 + \alpha \cdot t)\]</p>
+            <p>\[d_{\text{universes}}(t) \propto d_{\text{initial}} \cdot (1 - \beta \cdot t)\]</p>
+            <p>Where \(\alpha\) and \(\beta\) are constants that control the rate of event horizon expansion and distance reduction between our universe and the terminal state.</p>
+        </div>
+
+        <div id="implications" class="tab-content">
+            <h2>Theoretical Implications</h2>
+
+            <h3>Information Paradox Resolution</h3>
+            <p>In this framework, information is neither destroyed nor preserved at the singularity, but rather projected into the terminal state of the universe. The apparent information loss is merely a consequence of our limited temporal perspective.</p>
+
+            <h3>Hawking Radiation Interpretation</h3>
+            <p>Hawking radiation represents information leakage from the terminal state back to the present universe. The radiation spectrum contains encoded information about the terminal expansion state:</p>
+            <p>\[S(\omega) = S_{\text{black body}}(\omega) \cdot C_{\text{terminal}}(\omega)\]</p>
+
+            <h3>Temporal Implications</h3>
+            <p>An observer entering a black hole would experience an effective "fast-forwarding" of cosmic time, approaching the universe's terminal state at an accelerated rate:</p>
+            <p>\[t_{\text{interior}} = \eta(r) \cdot t_{\text{exterior}}\]</p>
+            <p>Where the function \(\eta(r)\) increases rapidly as r decreases.</p>
+        </div>
+
+        <div id="visualization" class="tab-content">
+            <h2>Visualization Guide</h2>
+            <p>This 3D visualization represents the key aspects of the Folded Infinity theory:</p>
+            <ul>
+                <li><strong>Deformed Grid/Plane:</strong> Represents spacetime fabric curving around the black hole, creating a deeper "cave" rather than a singularity.</li>
+                <li><strong>Blue Sphere:</strong> The event horizon - boundary of the spacetime folding transformation.</li>
+                <li><strong>Expanding Tunnel:</strong> The key visual element showing how black holes connect to the terminal expansion state. As you move through the tunnel, it expands rather than contracts (unlike traditional black hole visualizations with singularities).</li>
+                <li><strong>Blue Particles:</strong> Matter in our present universe.</li>
+                <li><strong>Red Particles:</strong> Matter experiencing the terminal expansion state.</li>
+                <li><strong>Colored Rings in Tunnel:</strong> Visual representation of the spacetime fold, showing how the small entrance to the black hole actually opens up to a much larger space - the universe's terminal expansion state.</li>
+                <li><strong>Time Slider:</strong> Shows the evolution of the black hole over time, from formation to eventual merging with the terminal expansion state during the Big Rip.</li>
+            </ul>
+            <p>This visualization directly challenges the traditional idea of a black hole leading to a singularity (infinite density in zero volume). Instead, it shows black holes as connections to spacetime regions that are maximally expanded rather than infinitely compressed.</p>
+            <p>Interactions visualized:</p>
+            <ul>
+                <li>Particles approaching the event horizon experience time dilation and spaghettification.</li>
+                <li>Once inside, particles move through the tunnel into an expanding space rather than being crushed into a singularity.</li>
+                <li>The expanding rings in the tunnel represent how spacetime itself expands in the terminal state.</li>
+                <li>Hawking radiation demonstrates the information exchange between the terminal state and our present universe.</li>
+                <li>As time progresses on the slider, the black hole event horizon grows wider and the tunnel expands, representing the approach to the Big Rip scenario.</li>
+            </ul>
+        </div>
+
+        <button id="close-info">Close</button>
+    </div>
+    <div id="canvas-container"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    <script type="module" src="script.js"></script>
+    <script src="capture-screenshot.js"></script>
+
+    <script>
+        // Tab functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Remove active class from all buttons and contents
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    tabContents.forEach(content => content.classList.remove('active'));
+
+                    // Add active class to clicked button and corresponding content
+                    button.classList.add('active');
+                    const tabId = button.getAttribute('data-tab');
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+        });
+    </script>
+</body>
+</html>

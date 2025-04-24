@@ -1,0 +1,22 @@
+{
+  "name": "black-hole",
+  "version": "1.0.0",
+  "description": "3D visualization of the Folded Infinity black hole theory",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx http-server -o -c-1"
+  },
+  "keywords": [
+    "black hole",
+    "folded infinity",
+    "visualization",
+    "physics",
+    "cosmology",
+    "three.js"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+} 
