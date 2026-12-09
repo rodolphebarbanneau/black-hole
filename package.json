@@ -1,22 +1,41 @@
 {
-  "name": "black-hole",
-  "version": "1.0.0",
-  "description": "3D visualization of the Folded Infinity black hole theory",
-  "main": "index.html",
+  "name": "folded-infinity-black-hole",
+  "version": "2.0.0",
+  "description": "Interactive relativistic 3D simulation and theoretical documentation for the Folded Infinity black hole framework",
+  "type": "module",
   "scripts": {
-    "start": "npx http-server -o -c-1"
+    "dev": "vite",
+    "start": "vite --open",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "keywords": [
-    "black hole",
-    "folded infinity",
-    "visualization",
-    "physics",
+    "black-hole",
+    "folded-infinity",
+    "general-relativity",
+    "big-rip",
     "cosmology",
-    "three.js"
+    "hawking-radiation",
+    "threejs",
+    "webgl",
+    "simulation"
   ],
-  "author": "",
   "license": "MIT",
+  "dependencies": {
+    "@fontsource/geist-mono": "^5.3.1",
+    "@fontsource/geist-sans": "^5.3.1",
+    "katex": "^0.19.1",
+    "three": "^0.187.0"
+  },
   "devDependencies": {
-    "http-server": "^14.1.1"
+    "@types/katex": "^0.16.8",
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
-} 
+}

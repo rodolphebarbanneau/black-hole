@@ -1,141 +1,225 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Folded Infinity: Black Hole Visualization</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.0/es5/tex-mml-chtml.js"></script>
-</head>
-<body>
-    <div id="info">
-        <h1>Folded Infinity: Black Hole Spacetime Connection</h1>
-        <p>A visualization of black holes as spacetime connections between our present universe and terminal expansion states</p>
-        <div id="controls">
-            <button id="toggle-animation">Pause</button>
-            <button id="toggle-info">Show Theory Details</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Folded Infinity — Schwarzschild–de Sitter Relativistic Observatory</title>
+    <meta
+      name="description"
+      content="Exact WebGL2 Schwarzschild-de Sitter null-geodesic raytracing, Abramowicz optical and Flamm-Kottler spatial isometric embeddings, and 4-regime Penrose-Carter conformal diagnostics."
+    />
+  </head>
+  <body>
+    <div id="app" data-tab="observatory" data-view="split">
+      <!-- ROW 1: 44px Header Bar -->
+      <header class="hdr" role="banner">
+        <div class="hdr-left">
+          <span class="hdr-brand">FOLDED INFINITY</span>
+          <span class="hdr-sub">/ Schwarzschild–de Sitter</span>
         </div>
-        <div id="time-control">
-            <label for="time-slider">Time Evolution:</label>
-            <input type="range" id="time-slider" min="0" max="100" value="0">
-            <span id="time-label">Present</span>
+
+        <nav class="hdr-tabs" role="tablist" aria-label="Workspace Views">
+          <button type="button" class="hdr-tab active" role="tab" aria-selected="true" data-tab-btn="observatory">
+            <span class="tab-idx">01</span>Observatory
+          </button>
+          <button type="button" class="hdr-tab" role="tab" aria-selected="false" data-tab-btn="math">
+            <span class="tab-idx">02</span>Math &amp; Penrose
+          </button>
+          <button type="button" class="hdr-tab" role="tab" aria-selected="false" data-tab-btn="paper">
+            <span class="tab-idx">03</span>Paper
+          </button>
+        </nav>
+
+        <div class="hdr-right">
+          <div class="seg-group" id="view-mode-group" role="group" aria-label="Viewport Layout">
+            <button type="button" class="seg-item active" data-view-mode="split">Split</button>
+            <button type="button" class="seg-item" data-view-mode="optical">Optical</button>
+            <button type="button" class="seg-item" data-view-mode="geometry">Manifold</button>
+          </div>
+          <span class="hdr-regime-pill hidden" id="hdr-regime-pill">SCHWARZSCHILD · χ=0.00</span>
+          <button type="button" class="hdr-btn" id="btn-snapshot" title="Export PNG snapshot">PNG</button>
         </div>
+      </header>
+
+      <!-- ROW 2: Unobstructed Main Workspace -->
+      <main class="workspace" id="workspace">
+        <!-- TAB 01: OBSERVATORY (44% Optical | 1px | 56% Exact GR Manifold) -->
+        <section class="ws-pane ws-observatory active" id="pane-observatory" data-tab-pane="observatory">
+          <div id="webgl-host" aria-label="Dual-pane relativistic observatory canvas"></div>
+          <div id="hit-optical" class="pane-hit" aria-label="Drag to orbit optical raytracer"></div>
+          <div id="hit-geometry" class="pane-hit" aria-label="Drag to orbit 3D GR manifold"></div>
+
+          <div class="obs-hud" id="obs-hud">
+            <div class="obs-seam" id="obs-seam" aria-hidden="true"></div>
+
+            <div class="fig-tag" id="fig-optical">
+              <span class="fig-idx">FIG 1.1</span>
+              <span class="fig-sep">—</span>
+              <span class="fig-name">APPARENT OPTICAL REALITY</span>
+            </div>
+            <div class="fig-foot" id="foot-optical">
+              2α_shadow 28.5° · b_crit 2.60 r_s · r_obs 10.00 r_s
+            </div>
+
+            <div class="fig-tag" id="fig-manifold">
+              <span class="fig-idx">FIG 1.2</span>
+              <span class="fig-sep">—</span>
+              <span class="fig-name" id="fig-manifold-name">OPTICAL-LAPSE MANIFOLD · R = u/√f, Y = √f(u; χ)</span>
+            </div>
+
+            <div class="obs-legend" id="obs-legend" aria-label="Manifold contour legend"></div>
+
+            <div class="obs-inline-ctrl" id="obs-inline-ctrl">
+              <button type="button" class="inline-tab active" data-cam-preset="canonical">3/4 View</button>
+              <button type="button" class="inline-tab" data-cam-preset="profile">Profile</button>
+              <button type="button" class="inline-tab" data-cam-preset="polar">Polar</button>
+              <span class="inline-sep" aria-hidden="true"></span>
+              <button type="button" class="inline-tab active" data-geom-mode="lapse">Optical-Lapse</button>
+              <button type="button" class="inline-tab" data-geom-mode="optical">Isometric</button>
+              <button type="button" class="inline-tab" data-geom-mode="flamm">Flamm</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 02: MATH & PENROSE (2x2 Swiss Grid) -->
+        <section class="ws-pane ws-math" id="pane-math" data-tab-pane="math">
+          <div class="math-grid">
+            <article class="math-cell">
+              <header class="cell-hdr">
+                <div class="cell-title"><span class="fig-idx">FIG 2.1</span><span>PENROSE–CARTER DIAGRAM</span></div>
+                <div class="cell-meta" id="meta-penrose">SCHWARZSCHILD · χ = 0.000</div>
+              </header>
+              <div class="cell-body"><canvas id="canvas-penrose"></canvas></div>
+            </article>
+
+            <article class="math-cell">
+              <header class="cell-hdr">
+                <div class="cell-title"><span class="fig-idx">FIG 2.2</span><span>METRIC LAPSE f(u; χ)</span></div>
+                <div class="cell-meta" id="meta-lapse">f_max = 1.000 · u_obs = 10.00</div>
+              </header>
+              <div class="cell-body"><canvas id="canvas-lapse"></canvas></div>
+            </article>
+
+            <article class="math-cell">
+              <header class="cell-hdr">
+                <div class="cell-title"><span class="fig-idx">FIG 2.3</span><span>OPTICAL RADIUS R_opt(u; χ)</span></div>
+                <div class="cell-meta" id="meta-optical">b_crit = 2.598 r_s AT u = 1.50</div>
+              </header>
+              <div class="cell-body"><canvas id="canvas-optical"></canvas></div>
+            </article>
+
+            <article class="math-cell math-cell-split">
+              <header class="cell-hdr">
+                <div class="cell-title"><span class="fig-idx">FIG 2.4</span><span>CURVATURE &amp; EQUATIONS</span></div>
+                <div class="cell-meta" id="meta-curv">r_s⁴ K = 12/u⁶ + (128/243)χ⁴</div>
+              </header>
+              <div class="cell-sub-plot"><canvas id="canvas-curvature"></canvas></div>
+              <div class="cell-sub-eqs" id="live-equations-sheet"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 03: PAPER (Single-Column Academic Monograph) -->
+        <section class="ws-pane ws-paper" id="pane-paper" data-tab-pane="paper">
+          <article class="paper-doc" id="paper-doc"></article>
+        </section>
+      </main>
+
+      <!-- ROW 3: Unified Bottom Scientific Console -->
+      <footer class="console" id="console-dock" role="contentinfo">
+        <div class="status-bar" id="status-bar">
+          <span class="ep-tag ep-gr" id="status-badge">SCHWARZSCHILD</span>
+          <p class="status-text" id="status-text">
+            Asymptotically flat static vacuum: photon-sphere waist (u = 1.50, b_crit = 2.60 r_s) opens into an unbounded optical flare (R_opt → ∞ as u → 1⁺).
+          </p>
+          <span class="status-formula" id="status-formula">f(u) = 1 − 1/u · K_opt(1.5) = −0.148</span>
+        </div>
+
+        <div class="inst-row">
+          <div class="inst-mod mod-transport">
+            <button type="button" class="t-btn" id="btn-pause" title="Pause / Resume (Space)">PAUSE</button>
+            <button type="button" class="t-btn t-btn-sweep" id="btn-sweep" title="Sweep χ from 0.00 to 1.15">SWEEP</button>
+          </div>
+
+          <div class="inst-mod mod-chi">
+            <div class="mod-top">
+              <label class="mod-lbl" for="slider-chi">CONVERGENCE χ = H/H_crit</label>
+              <span class="mod-val-group">
+                <span class="chi-regime" id="chi-regime">SCHWARZSCHILD</span>
+                <strong class="mod-val" id="readout-chi">0.000</strong>
+              </span>
+            </div>
+            <div class="chi-track-wrap">
+              <input type="range" id="slider-chi" class="v-range chi-range" min="0" max="1.15" step="0.002" value="0" />
+              <span class="nariai-marker" title="Nariai Limit χ = 1.000"></span>
+            </div>
+            <div class="chi-ticks">
+              <button type="button" data-chi-jump="0">0.00</button>
+              <button type="button" data-chi-jump="0.50">0.50</button>
+              <button type="button" data-chi-jump="0.90">0.90</button>
+              <button type="button" data-chi-jump="1.00" class="tick-nariai">1.00</button>
+              <button type="button" data-chi-jump="1.15">1.15</button>
+            </div>
+          </div>
+
+          <div class="inst-mod mod-robs">
+            <div class="mod-top">
+              <label class="mod-lbl" for="slider-uobs">r_obs</label>
+              <span class="robs-right">
+                <strong class="mod-val-sm" id="readout-uobs">10.00 r_s</strong>
+                <button type="button" class="eq-btn" id="btn-lock-eq" aria-pressed="false" title="Lock observer to static equilibrium shell u_eq(χ)">Eq</button>
+              </span>
+            </div>
+            <input type="range" id="slider-uobs" class="v-range" min="1.55" max="20" step="0.05" value="10" />
+            <div class="mod-scale"><span>1.55</span><span>r / r_s</span><span>20.0</span></div>
+          </div>
+
+          <div class="inst-mod mod-mass">
+            <div class="mod-top">
+              <span class="mod-lbl">MASS</span>
+              <span class="mod-sub" id="readout-mass-rs">r_s 1.2e7 km</span>
+            </div>
+            <div class="pill-3" role="group" aria-label="Black Hole Mass Presets">
+              <button type="button" class="p3-btn" data-mass-preset="1.0" title="10 M☉">10 M☉</button>
+              <button type="button" class="p3-btn active" data-mass-preset="6.6" title="Sagittarius A*">Sgr A*</button>
+              <button type="button" class="p3-btn" data-mass-preset="9.81" title="M87*">M87*</button>
+            </div>
+          </div>
+
+          <div class="inst-mod mod-layers">
+            <div class="pill-2x2" role="group" aria-label="Scientific Layer Toggles">
+              <button type="button" class="p3-btn active" data-layer="disk" aria-pressed="true">Disk</button>
+              <button type="button" class="p3-btn" data-layer="geodesics" aria-pressed="false">Geodesics</button>
+              <button type="button" class="p3-btn" data-layer="grid" aria-pressed="false">Grid</button>
+              <button type="button" class="p3-btn" data-layer="reticle" aria-pressed="false">Reticle</button>
+            </div>
+          </div>
+
+          <div class="inst-mod mod-kpis" aria-label="Live Physical Readouts">
+            <div class="kpi">
+              <span class="kpi-lbl">2α_SHADOW</span>
+              <span class="kpi-val" id="kpi-shadow">28.5°</span>
+              <span class="kpi-sub" id="kpi-shadow-sub">α_eq 0.0°</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-lbl">f_max = 1−χ²ᐟ³</span>
+              <span class="kpi-val" id="kpi-contrast">1.000</span>
+              <span class="kpi-bar"><i id="kpi-contrast-fill"></i></span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-lbl">b_crit / r_s</span>
+              <span class="kpi-val" id="kpi-bcrit">2.598</span>
+              <span class="kpi-sub" id="kpi-bcrit-sub">R_opt(1.5)</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-lbl">dτ/dt = √f</span>
+              <span class="kpi-val" id="kpi-clock">0.949</span>
+              <span class="kpi-sub" id="kpi-clock-sub">u_obs 10.00</span>
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
-    <div id="info-panel" class="hidden">
-        <div class="tabs">
-            <button class="tab-btn active" data-tab="overview">Overview</button>
-            <button class="tab-btn" data-tab="mathematical">Mathematical Model</button>
-            <button class="tab-btn" data-tab="implications">Implications</button>
-            <button class="tab-btn" data-tab="visualization">Visualization Guide</button>
-        </div>
-
-        <div id="overview" class="tab-content active">
-            <h2>Theoretical Framework</h2>
-            <p>This visualization demonstrates the "Folded Infinity" hypothesis, which reconceptualizes black holes as spacetime "folds" connecting our present universe with its ultimate fate in a Big Rip scenario.</p>
-            <p>Key elements:</p>
-            <ul>
-                <li><strong>Spacetime Folding:</strong> Black holes represent regions where spacetime has "folded," creating a direct connection between our cosmic present and the universe's terminal expansion state.</li>
-                <li><strong>Event Horizon:</strong> The boundary of this folding transformation, corresponding to the traditional event horizon.</li>
-                <li><strong>Singularity Reinterpretation:</strong> What appears as a gravitational singularity is actually a manifestation of an infinitely expanded spacetime region.</li>
-                <li><strong>Spaghettification:</strong> Experienced as the direct effect of terminal cosmic expansion forces rather than tidal gravitational effects.</li>
-            </ul>
-        </div>
-
-        <div id="mathematical" class="tab-content">
-            <h2>Mathematical Formulation</h2>
-            <p>The theory is mathematically described through several key equations:</p>
-
-            <h3>Spacetime Folding Transformation</h3>
-            <p>The transformation function \(\Phi\) maps our present spacetime to the terminal state:</p>
-            <p>\[\Phi: \mathcal{M}_{\text{present}} \rightarrow \mathcal{M}_{\text{terminal}}\]</p>
-
-            <h3>Event Horizon Definition</h3>
-            <p>The event horizon corresponds to the boundary of this transformation:</p>
-            <p>\[\partial\Phi = \{x \in \mathcal{M}_{\text{present}} : \lim_{y \to x} |\nabla\Phi(y)| \to \infty\}\]</p>
-
-            <h3>Metric Tensor Field</h3>
-            <p>The metric tensor inside the event horizon relates to the terminal state:</p>
-            <p>\[g_{\mu\nu}^{\text{interior}} = \Lambda(r) \cdot g_{\mu\nu}^{\text{terminal}}\]</p>
-            <p>Where \(\Lambda(r)\) is a scale function approaching infinity as r approaches zero.</p>
-
-            <h3>Tidal Forces Reinterpretation</h3>
-            <p>Tidal forces are reinterpreted as terminal expansion forces:</p>
-            <p>\[F_{\text{tidal}} = F_{\text{dark energy}}(\Phi(x))\]</p>
-
-            <h3>Time Evolution</h3>
-            <p>The time slider demonstrates how the black hole and spacetime evolve as the universe approaches the Big Rip scenario:</p>
-            <p>\[R_{\text{event horizon}}(t) \propto R_{\text{initial}} \cdot (1 + \alpha \cdot t)\]</p>
-            <p>\[d_{\text{universes}}(t) \propto d_{\text{initial}} \cdot (1 - \beta \cdot t)\]</p>
-            <p>Where \(\alpha\) and \(\beta\) are constants that control the rate of event horizon expansion and distance reduction between our universe and the terminal state.</p>
-        </div>
-
-        <div id="implications" class="tab-content">
-            <h2>Theoretical Implications</h2>
-
-            <h3>Information Paradox Resolution</h3>
-            <p>In this framework, information is neither destroyed nor preserved at the singularity, but rather projected into the terminal state of the universe. The apparent information loss is merely a consequence of our limited temporal perspective.</p>
-
-            <h3>Hawking Radiation Interpretation</h3>
-            <p>Hawking radiation represents information leakage from the terminal state back to the present universe. The radiation spectrum contains encoded information about the terminal expansion state:</p>
-            <p>\[S(\omega) = S_{\text{black body}}(\omega) \cdot C_{\text{terminal}}(\omega)\]</p>
-
-            <h3>Temporal Implications</h3>
-            <p>An observer entering a black hole would experience an effective "fast-forwarding" of cosmic time, approaching the universe's terminal state at an accelerated rate:</p>
-            <p>\[t_{\text{interior}} = \eta(r) \cdot t_{\text{exterior}}\]</p>
-            <p>Where the function \(\eta(r)\) increases rapidly as r decreases.</p>
-        </div>
-
-        <div id="visualization" class="tab-content">
-            <h2>Visualization Guide</h2>
-            <p>This 3D visualization represents the key aspects of the Folded Infinity theory:</p>
-            <ul>
-                <li><strong>Deformed Grid/Plane:</strong> Represents spacetime fabric curving around the black hole, creating a deeper "cave" rather than a singularity.</li>
-                <li><strong>Blue Sphere:</strong> The event horizon - boundary of the spacetime folding transformation.</li>
-                <li><strong>Expanding Tunnel:</strong> The key visual element showing how black holes connect to the terminal expansion state. As you move through the tunnel, it expands rather than contracts (unlike traditional black hole visualizations with singularities).</li>
-                <li><strong>Blue Particles:</strong> Matter in our present universe.</li>
-                <li><strong>Red Particles:</strong> Matter experiencing the terminal expansion state.</li>
-                <li><strong>Colored Rings in Tunnel:</strong> Visual representation of the spacetime fold, showing how the small entrance to the black hole actually opens up to a much larger space - the universe's terminal expansion state.</li>
-                <li><strong>Time Slider:</strong> Shows the evolution of the black hole over time, from formation to eventual merging with the terminal expansion state during the Big Rip.</li>
-            </ul>
-            <p>This visualization directly challenges the traditional idea of a black hole leading to a singularity (infinite density in zero volume). Instead, it shows black holes as connections to spacetime regions that are maximally expanded rather than infinitely compressed.</p>
-            <p>Interactions visualized:</p>
-            <ul>
-                <li>Particles approaching the event horizon experience time dilation and spaghettification.</li>
-                <li>Once inside, particles move through the tunnel into an expanding space rather than being crushed into a singularity.</li>
-                <li>The expanding rings in the tunnel represent how spacetime itself expands in the terminal state.</li>
-                <li>Hawking radiation demonstrates the information exchange between the terminal state and our present universe.</li>
-                <li>As time progresses on the slider, the black hole event horizon grows wider and the tunnel expands, representing the approach to the Big Rip scenario.</li>
-            </ul>
-        </div>
-
-        <button id="close-info">Close</button>
-    </div>
-    <div id="canvas-container"></div>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
-    <script type="module" src="script.js"></script>
-    <script src="capture-screenshot.js"></script>
-
-    <script>
-        // Tab functionality
-        document.addEventListener('DOMContentLoaded', function() {
-            const tabButtons = document.querySelectorAll('.tab-btn');
-            const tabContents = document.querySelectorAll('.tab-content');
-
-            tabButtons.forEach(button => {
-                button.addEventListener('click', () => {
-                    // Remove active class from all buttons and contents
-                    tabButtons.forEach(btn => btn.classList.remove('active'));
-                    tabContents.forEach(content => content.classList.remove('active'));
-
-                    // Add active class to clicked button and corresponding content
-                    button.classList.add('active');
-                    const tabId = button.getAttribute('data-tab');
-                    document.getElementById(tabId).classList.add('active');
-                });
-            });
-        });
-    </script>
-</body>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

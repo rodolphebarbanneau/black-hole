@@ -1,140 +1,87 @@
-# Folded Infinity: Black Holes as Spacetime Connections Between Present Universe and Terminal Expansion States
+# Folded Infinity — Relativistic Black Hole & Optical-Geometry Observatory
 
-## Abstract
+A physically grounded, real-time WebGL2 relativistic simulation and mathematical research repository examining three unified ideas in General Relativity and cosmology:
 
-This paper proposes a novel theoretical framework reconceptualizing the relationship between black holes and dark energy-driven cosmic expansion. Contrary to conventional understanding, we posit that black holes represent spacetime "folds" connecting our present universe with its ultimate fate in a Big Rip scenario. The apparent gravitational singularity traditionally associated with black holes is reinterpreted as a manifestation of an infinitely expanded spacetime region, and the phenomenon of spaghettification is understood as the direct experience of terminal cosmic expansion forces rather than tidal gravitational effects. This hypothesis offers potential resolutions to several outstanding problems in black hole physics, including information paradoxes and singularity concerns.
+1. **Time Is Emergent from Light Propagation:** In General Relativity, causal light cones ($ds^2 = 0$) fix 9 of the 10 components of spacetime geometry (**Malament 1977**), and in static/quasi-static spacetimes coordinate time equals exact optical light-travel length divided by $c$: $dt = d\ell_{\text{opt}}/c$ (**Abramowicz et al. 1988**).
+2. **A Finite Apparent Mouth Hides an Infinite Room ("Bag of Gold"):** The circular shadow we see is strictly an optical bottleneck at the photon sphere ($r_{\text{ph}} = 1.5\,r_s$). Behind that finite opening, both exact optical circumference ($R_{\text{opt}} \to \infty$) and proper spatial interior volume (**Wheeler 1964**; **Christodoulou & Rovelli 2015**) expand without bound.
+3. **Convergence — No Black Holes, Everything Is a Black Hole:** In Einstein's exact **Kottler / Schwarzschild–de Sitter** metric $f(r; H) = 1 - r_s/r - H^2 r^2/c^2$, gravity and cosmic expansion enter the exact same light-speed lapse function. As cosmic dilation approaches the Nariai threshold $\chi = H/H_{\text{crit}} \to 1$, external dilation matches internal dilation ($f_{\max} = 1 - \chi^{2/3} \to 0$), both horizons merge, the "bag" unfolds completely flat, and for $\chi > 1$ ($f < 0$ everywhere) no separate black hole boundary remains.
 
-## 3D Visualization
+---
 
-This repository includes an interactive 3D visualization of the Folded Infinity theory, allowing you to explore the concepts described in the paper.
+## Observatory Features
 
-![Folded Infinity Visualization Screenshot](visualization-screenshot.png)
+- **Three-Tab Vercel / Geist Mono Workbench (`44px` Header | Full Viewport | `~86px` Console):** Zero overlapping floating panels, zero sci-fi neon/bloom, zero floating arrows or arcade overlays—strictly Geist Mono + Geist Sans + KaTeX typography on an obsidian monochrome stage.
+- **Tab `01 · Observatory` — Dual Synchronized Split View (44% Optical | 56% Exact GR Manifold):**
+  - **Left Pane — Apparent Optical Reality:** Pure photorealistic WebGL2 (`GLSL3`) exact 3D Schwarzschild–de Sitter RK4 null-geodesic raytracer (clean by default; celestial coordinate grid and calibrated angular reticle are strictly opt-in). Smoothly widens from a $48^\circ$ pinhole camera ($\chi = 0$) to a full $4\pi$ equidistant azimuthal all-sky dome ($\chi \to 1$), continuing cleanly through the exact Bousso–Hawking Nariai limit ($\chi = 1$, identical dark hemispheres + static $90^\circ$ photon equator) into exact analytical front-back symmetric **Kantowski–Sachs** cosmology ($\chi > 1$, zero black hole shadow).
+  - **Right Pane — 3 Exact Analytical GR Surfaces (1-Click Switch, High-Contrast Architectural Monochrome):**
+    - **Optical-Lapse (Default):** Exact zero-free-parameter manifold $R = \tilde{R}_{\text{opt}}(u;\chi) = u/\sqrt{f}$, $Y = H_0\sqrt{f(u;\chi)}$ above the $Y = 0$ horizon base plane—infinite flat exterior sheet curving through the narrow circular photon-sphere mouth ($R = 2.598\,r_s$) into an infinite horizontal lower flare, unfolding smoothly and completely flat onto $Y \equiv 0$ as $\chi \to 1$.
+    - **Isometric:** Exact singularity-free $(\rho, \phi)$ **Abramowicz $\mathbb{E}^3 / \mathbb{E}^{2,1}$ Optical Embedding** ($d\ell_{\text{opt}}^2 = dr^2/f^2 + r^2/f\,d\phi^2$) $\to$ symmetric Nariai $\mathbb{H}^2$ catenoid ($\chi = 1$) $\to$ homogeneous Kantowski–Sachs cylinder ($\chi > 1$).
+    - **Flamm:** Exact **Flamm–Kottler Proper Spatial Embedding** ($d\ell_{\text{prop}}^2 = dr^2/f + r^2\,d\phi^2$, 100% $\mathbb{E}^3$) $\to$ exact $R = 1.5\,r_s$, $L = \frac{3\pi}{2}r_s$ Nariai cylinder ($\chi = 1$) $\to$ Kantowski–Sachs cylinder ($\chi > 1$).
+    - **Geodesics (Opt-In):** Exact stationary **Fermat–Abramowicz intrinsic null-geodesic curves** solved directly on the active manifold.
+- **Tab `02 · Math & Penrose` — Live Relativistic Diagnostics:** Full-bleed 2×2 Swiss grid with the exact **4-Regime Penrose–Carter Conformal Diagram**, $f(u)$ & $\sqrt{f}$ lapse curves, optical radius $\tilde{R}_{\text{opt}}(u)$, Kretschmann **Weyl vs. Ricci curvature** with crossover $u_{\text{WR}}$, live hover coordinate readouts, and KaTeX equations.
+- **Tab `03 · Paper` — Academic Monograph:** Full derivation with explicit `[PROVEN GR]`, `[INTERPRETATION]`, and `[CONJECTURE]` demarcation and clickable $\chi$ benchmark rows.
 
-### Key Features
+---
 
-- Interactive 3D model of a black hole as a spacetime fold
-- Visualization of particles crossing the event horizon
-- Representation of matter experiencing terminal expansion state
-- Hawking radiation simulation showing information exchange
-- Mathematical model implemented based on the theoretical framework
-- Detailed explanations of the theory's components
+## Documentation (`docs/`)
 
-### Running the Visualization
+- [Documentation Index](./docs/README.md)
+- [01 — Folded Infinity Paper](./docs/theory/01-folded-infinity-paper.md)
+- [02 — Mathematical Formulation & Verified Numerical Tables](./docs/theory/02-mathematical-formulation.md)
+- [03 — Critical Review: Proven GR vs. Open Conjecture](./docs/theory/03-critical-review.md)
+- [Simulation Architecture](./docs/architecture/simulation-architecture.md)
 
-To run the visualization locally:
+---
 
-1. Make sure you have [Node.js](https://nodejs.org/) installed on your system
-2. Clone this repository
-3. Install dependencies with:
-   ```
-   npm install
-   ```
-4. Start the visualization with:
-   ```
-   npm start
-   ```
-5. Your browser should automatically open with the visualization running
+## Quick Start
 
-### Visualization Controls
+Requires **Node.js 20+**.
 
-- **Orbit**: Click and drag to rotate the view
-- **Zoom**: Use mouse wheel to zoom in/out
-- **Pause/Play**: Toggle animation
-- **Show Theory Details**: Open the information panel with detailed explanations
-- **Show/Hide Hawking Radiation**: Toggle the visualization of Hawking radiation particles
+```bash
+# Install dependencies
+npm install
 
-## Paper Content
+# Launch the interactive observatory in your browser
+npm start
 
-## 1. Introduction
+# Run dev server without opening browser
+npm run dev
 
-The standard model of black hole physics describes these objects as regions of spacetime with gravitational fields so intense that nothing, including light, can escape once passing the event horizon. At the center of a black hole, general relativity predicts a gravitational singularity—a point of infinite density and zero volume where spacetime curvature becomes infinite and known physics breaks down [1,2].
+# Run exact General Relativity & geometry unit tests
+npm test
 
-Parallel to this, cosmological observations indicate an accelerating expansion of the universe, attributed to dark energy [3]. Certain models predict that this acceleration could eventually lead to a "Big Rip" scenario, wherein the expansion rate becomes so extreme that it overcomes all binding forces, tearing apart galaxies, solar systems, and ultimately atomic structures [4,5].
+# Type-check & build production bundle
+npm run build
+```
 
-This paper proposes a fundamental connection between these seemingly disparate phenomena, suggesting that what appears as a gravitational singularity from outside a black hole is actually a portal to the universe's terminal expansion state.
+---
 
-## 2. Theoretical Framework
+## Project Structure
 
-### 2.1 Spacetime Folding Mechanism
+```text
+black-hole/
+├── docs/
+│   ├── README.md
+│   ├── theory/
+│   │   ├── 01-folded-infinity-paper.md
+│   │   ├── 02-mathematical-formulation.md
+│   │   └── 03-critical-review.md
+│   └── architecture/
+│       └── simulation-architecture.md
+├── src/
+│   ├── config/          # Observatory defaults, camera presets, clean 4-layer overlay contract
+│   ├── physics/         # Pure verified SdS metric, Kretschmann/Penrose, Abramowicz optical + Fermat ODE, Flamm-Kottler, RK4 geodesics
+│   ├── shaders/         # WebGL2 GLSL3 all-sky geodesic raytracer & monochrome ceramic GR manifold shaders
+│   ├── scene/           # 44%/56% scissor split engine, raytrace view, Abramowicz & Flamm-Kottler meshes, static Fermat curves
+│   ├── ui/              # Vercel/Geist Mono HUD, Tab 02 Math & Penrose, Tab 03 Paper, live status bar & console
+│   ├── styles/          # Vercel Geist Mono + Geist Sans Swiss grid dark CSS (zero sci-fi neon)
+│   └── main.ts
+└── tests/
+    └── physics/         # Machine-precision Vitest verification suite
+```
 
-We propose that black holes represent regions where spacetime has "folded," creating a connection between our present cosmic epoch and the universe's ultimate fate. This can be mathematically represented as a transformation function:
+---
 
-$$\Phi: \mathcal{M}_{\text{present}} \rightarrow \mathcal{M}_{\text{terminal}}$$
+## License
 
-Where $\mathcal{M}_{\text{present}}$ represents our current spacetime manifold and $\mathcal{M}_{\text{terminal}}$ represents the manifold at the terminal expansion state.
-
-The event horizon corresponds to the boundary of this transformation, defined by:
-
-$$\partial\Phi = \{x \in \mathcal{M}_{\text{present}} : \lim_{y \to x} |\nabla\Phi(y)| \to \infty\}$$
-
-### 2.2 Reinterpreting Singularities
-
-In this framework, the apparent singularity is reinterpreted as an observational effect of an infinitely expanded spacetime region viewed through the folding transformation. The metric tensor field inside the event horizon can be expressed as:
-
-$$g_{\mu\nu}^{\text{interior}} = \Lambda(r) \cdot g_{\mu\nu}^{\text{terminal}}$$
-
-Where $\Lambda(r)$ is a scale function that approaches infinity as $r$ approaches what would conventionally be considered the singularity:
-
-$$\lim_{r \to 0} \Lambda(r) = \infty$$
-
-### 2.3 Spaghettification as Manifestation of Terminal Expansion
-
-The tidal forces experienced by an observer crossing the event horizon, traditionally described as "spaghettification," are reinterpreted as the direct experience of the terminal dark energy expansion forces:
-
-$$F_{\text{tidal}} = F_{\text{dark energy}}(\Phi(x))$$
-
-For any spacetime point $x$ crossing the event horizon. This implies that what appears as a gravitational gradient effect is actually the manifestation of terminal cosmic expansion forces projected through the spacetime fold.
-
-## 3. Temporal Implications
-
-An observer entering a black hole would experience an effective "fast-forwarding" of cosmic time, approaching the universe's terminal state at an accelerated rate. This can be represented as a temporal transformation:
-
-$$t_{\text{interior}} = \eta(r) \cdot t_{\text{exterior}}$$
-
-Where the function $\eta(r)$ increases rapidly as $r$ decreases:
-
-$$\lim_{r \to 0} \eta(r) = \frac{t_{\text{terminal}}}{t_{\text{present}}}$$
-
-This explains why, from an exterior reference frame, objects appear to slow down as they approach the event horizon, while from the perspective of the infalling observer, they experience a rapid advancement toward the terminal cosmic state.
-
-## 4. Observable Consequences
-
-### 4.1 Hawking Radiation Reinterpreted
-
-In this framework, Hawking radiation can be understood as information leakage from the terminal state back to the present universe. The radiation spectrum would contain encoded information about the terminal expansion state, potentially modifying the expected black body spectrum with subtle correlations:
-
-$$S(\omega) = S_{\text{black body}}(\omega) \cdot C_{\text{terminal}}(\omega)$$
-
-Where $C_{\text{terminal}}(\omega)$ represents correlation factors arising from the terminal state's influence.
-
-### 4.2 Black Hole Information Paradox Resolution
-
-The information paradox [6] finds a natural resolution in this framework, as information is neither destroyed nor preserved at the singularity, but rather projected into the terminal state of the universe. The apparent information loss is merely a consequence of our limited temporal perspective.
-
-## 5. Empirical Tests and Predictions
-
-This theory yields several testable predictions:
-
-1. Distinctive patterns in Hawking radiation that would reflect the influence of terminal cosmic structures.
-2. Unique gravitational wave signatures from black hole mergers, containing information about the terminal state.
-3. Observable correlations between properties of supermassive black holes and large-scale cosmic structures that would ordinarily appear causally disconnected.
-
-## 6. Discussion and Conclusions
-
-The "Folded Infinity" hypothesis offers a novel perspective on black hole physics, reconceptualizing these objects not as endpoints of spacetime but as connections to the universe's ultimate fate. This framework potentially resolves several persistent problems in theoretical physics, including the nature of singularities, the black hole information paradox, and the causal structure of spacetime near event horizons.
-
-Further work is needed to develop a complete mathematical formalism describing the proposed spacetime folding mechanism and to derive precise observational predictions that could distinguish this framework from conventional black hole models.
-
-## References
-
-[1] Hawking, S. W., & Ellis, G. F. R. (1973). The Large Scale Structure of Space-Time. Cambridge University Press.
-
-[2] Penrose, R. (1965). Gravitational collapse and space-time singularities. Physical Review Letters, 14(3), 57.
-
-[3] Riess, A. G., et al. (1998). Observational evidence from supernovae for an accelerating universe and a cosmological constant. The Astronomical Journal, 116(3), 1009.
-
-[4] Caldwell, R. R., Kamionkowski, M., & Weinberg, N. N. (2003). Phantom energy and cosmic doomsday. Physical Review Letters, 91(7), 071301.
-
-[5] Nojiri, S., Odintsov, S. D., & Tsujikawa, S. (2005). Properties of singularities in the (phantom) dark energy universe. Physical Review D, 71(6), 063004.
-
-[6] Hawking, S. W. (1976). Breakdown of predictability in gravitational collapse. Physical Review D, 14(10), 2460-2473.
+MIT
