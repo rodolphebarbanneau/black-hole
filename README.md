@@ -4,7 +4,6 @@ An interactive WebGL2 Schwarzschild–de Sitter black hole observatory & theoret
 
 [![Live Observatory](https://img.shields.io/badge/observatory-live-27272a?style=flat&labelColor=111113)](https://rodolphebarbanneau.github.io/black-hole/)
 [![Deploy Pages](https://github.com/rodolphebarbanneau/black-hole/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/rodolphebarbanneau/black-hole/actions/workflows/deploy-pages.yml)
-[![MIT License](https://img.shields.io/badge/license-MIT-27272a?style=flat&labelColor=111113)](./LICENSE)
 
 ---
 
@@ -92,9 +91,3 @@ black-hole/
     ├── physics/         # Machine-precision GR & geometry Vitest suite
     └── ui/              # Markdown, KaTeX, diagram & docs corpus regression suite
 ```
-
----
-
-## License
-
-Released under the [MIT License](./LICENSE).
