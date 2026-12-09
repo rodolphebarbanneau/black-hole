@@ -23,12 +23,17 @@ export interface ManifoldProjectedMarkers {
   horizon: ProjectedMarker;
 }
 
+export interface OpticalGeometryViewCallbacks {
+  onManualOrbitStart?: () => void;
+  onCameraReset?: () => void;
+}
+
 /**
  * Right Pane: High-Contrast Exact General Relativity 3D Manifold Viewer.
- * Supports 3 exact analytical surfaces derived from f(u; chi) = 1 - 1/u - (4/27) chi^2 u^2:
- *  1. 'conformal' (Default, Option 2): 1:1 Horizon-Locked Einstein-SdS Conformal Funnel
- *     Y(R; chi) = Y_scale * kappa_hat(chi) * log2(2 / Psi(R; chi)), Y = 0 fixed as Horizon Plane,
- *     concentric equal-wall-arc rings Delta_s = 0.5 * R_H(chi), dashed core ellipsis & singularity dot S.
+ * Supports 3 analytical surfaces derived from f(u; chi) = 1 - 1/u - (4/27) chi^2 u^2:
+ *  1. 'conformal' (Default): 1:1 Horizon-Locked Conformal-Potential Funnel
+ *     Y(R; chi) = Y_scale * kappa_hat(chi) * log2(Psi(b_crit) / Psi(R; chi)), Y = 0 fixed as Horizon Plane,
+ *     flat dyadic polar rings locked to R_H = b_crit(chi), dashed core ellipsis & singularity dot S.
  *  2. 'optical': Exact Abramowicz E^3 / E^{2,1} Isometric Optical Embedding (+ Nariai H^2 catenoid & KS cylinder)
  *  3. 'flamm': Exact Flamm-Kottler E^3 Proper Spatial Embedding (+ Nariai R = 1.5 r_s & KS cylinder)
  *
@@ -38,6 +43,9 @@ export class OpticalGeometryView {
   private readonly scene = new THREE.Scene();
   private readonly camera: THREE.PerspectiveCamera;
   private readonly controls: OrbitControls;
+  private readonly hitElement: HTMLElement;
+  private readonly callbacks?: OpticalGeometryViewCallbacks;
+  private readonly onDblClickBound: () => void;
 
   private readonly conformalMesh: ConformalFunnelMesh;
   private readonly trumpetMesh: OpticalTrumpetMesh;
@@ -54,7 +62,13 @@ export class OpticalGeometryView {
   private lastUObs = -1;
   private lastMode: GeometryMode = 'conformal';
 
-  constructor(hitElement: HTMLElement, initialChi: number) {
+  constructor(
+    hitElement: HTMLElement,
+    initialChi: number,
+    callbacks?: OpticalGeometryViewCallbacks,
+  ) {
+    this.hitElement = hitElement;
+    this.callbacks = callbacks;
     // Exact 8-bit match to BG_SRGB (#06070a) -> zero fog seam!
     this.scene.background = new THREE.Color('#06070a');
 
@@ -95,7 +109,14 @@ export class OpticalGeometryView {
 
     this.controls.addEventListener('start', () => {
       this.isTweening = false;
+      this.callbacks?.onManualOrbitStart?.();
     });
+
+    this.onDblClickBound = () => {
+      this.applyCameraPreset('canonical');
+      this.callbacks?.onCameraReset?.();
+    };
+    this.hitElement.addEventListener('dblclick', this.onDblClickBound);
   }
 
   /** Vertical focal center on the black hole's exact symmetry axis (x = 0, z = 0). */
@@ -167,7 +188,9 @@ export class OpticalGeometryView {
       this.lastMode = this.geometryMode;
     }
 
-    this.geodesicRays.mesh.visible = overlays.geodesics && metrics.chi <= 0.996;
+    this.geodesicRays.mesh.visible =
+      overlays.geodesics &&
+      (this.geometryMode === 'conformal' ? metrics.chi <= 0.995 : metrics.chi <= 0.9999);
 
     const desiredTargetY = this.computeCenterTargetY();
     const alpha = 1 - Math.exp(-5.4 * Math.max(dt, 0.016));
@@ -226,14 +249,18 @@ export class OpticalGeometryView {
 
     const projectPt = (worldPt: THREE.Vector3): ProjectedMarker => {
       this.projScratch.copy(worldPt).project(this.camera);
+      const x = (this.projScratch.x * 0.5 + 0.5) * viewportWidth;
+      const y = (-this.projScratch.y * 0.5 + 0.5) * viewportHeight;
       const inFrustum =
         this.projScratch.z >= -1 &&
         this.projScratch.z <= 1 &&
-        Math.abs(this.projScratch.x) <= 0.96 &&
-        Math.abs(this.projScratch.y) <= 0.94;
+        x >= 24 &&
+        x <= viewportWidth - 96 &&
+        y >= 46 &&
+        y <= viewportHeight - 48;
       return {
-        x: (this.projScratch.x * 0.5 + 0.5) * viewportWidth,
-        y: (-this.projScratch.y * 0.5 + 0.5) * viewportHeight,
+        x,
+        y,
         visible: inFrustum,
       };
     };
@@ -280,6 +307,7 @@ export class OpticalGeometryView {
   }
 
   public dispose(): void {
+    this.hitElement.removeEventListener('dblclick', this.onDblClickBound);
     this.controls.dispose();
     this.conformalMesh.dispose();
     this.trumpetMesh.dispose();

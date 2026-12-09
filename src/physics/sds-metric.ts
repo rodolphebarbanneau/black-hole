@@ -182,7 +182,7 @@ export function shadowHalfAngleRad(uObs: number, chi: number): number {
   if (c >= 1) return Math.PI / 2;
 
   const f = metricLapse(uObs, c);
-  if (f <= 0) return uObs <= PHOTON_SPHERE_U ? Math.PI : Math.PI / 2;
+  if (f <= 0) return uObs < PHOTON_SPHERE_U ? Math.PI : uObs === PHOTON_SPHERE_U ? Math.PI / 2 : 0;
 
   const sinSq = clamp(((27 / 4) * f) / (uObs * uObs * (1 - c * c)), 0, 1);
   const base = Math.asin(Math.sqrt(sinSq));
@@ -295,8 +295,8 @@ export function solveCircularOrbitBounds(chi: number): CircularOrbitBounds {
   const uISCO = 0.5 * (lo + hi);
 
   let loOut = Math.max(uISCO, 3.75);
-  let hiOut = Math.min(uEq, 1e6);
-  for (let i = 0; i < 58; i++) {
+  let hiOut = uEq;
+  for (let i = 0; i < 84; i++) {
     const mid = 0.5 * (loOut + hiOut);
     if (poly(mid) > 0) loOut = mid;
     else hiOut = mid;
@@ -391,7 +391,8 @@ export function computeObservatoryMetrics(params: ObservatoryParams): Observator
   const rsKm = rsM / 1000;
 
   const criticalHubbleS = (2 * PHYSICS_CONSTANTS.C) / (3 * Math.sqrt(3) * rsM);
-  const todayChi = PHYSICS_CONSTANTS.H_0 / criticalHubbleS;
+  const darkEnergyHubbleS = PHYSICS_CONSTANTS.H_0 * Math.sqrt(PHYSICS_CONSTANTS.OMEGA_DE_0);
+  const todayChi = darkEnergyHubbleS / criticalHubbleS;
 
   const horizons = solveHorizons(chi);
   const uEq = equilibriumRadius(chi);

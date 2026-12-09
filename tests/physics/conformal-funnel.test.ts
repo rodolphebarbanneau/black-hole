@@ -36,10 +36,10 @@ describe('Exact Einstein-SdS 360-deg Stretched Polar Conformal Funnel', () => {
     expect(justBefore.ringStepOuterRs * 0.5).toBeCloseTo(justAfter.ringStepOuterRs, 4);
   });
 
-  it('pins the horizon plane at Y = 0 and sinks exterior smoothly to 0 as chi -> 1', () => {
+  it('pins the horizon plane at exact Y = 0 and sinks exterior smoothly to 0 as chi -> 1', () => {
     for (const chi of [0, 0.5, 0.75, 0.92]) {
       const rH = conformalHorizonRadius(chi);
-      expect(Math.abs(conformalSurfaceHeight(rH, chi))).toBeLessThan(0.02);
+      expect(Math.abs(conformalSurfaceHeight(rH, chi))).toBeLessThan(1e-12);
       expect(conformalSurfaceHeight(50, chi)).toBeGreaterThan(0);
       expect(conformalSurfaceHeight(0, chi)).toBeLessThan(0);
     }

@@ -20,6 +20,12 @@ In a phantom Big Rip universe ($w < -1$, $\epsilon \equiv |1+w| > 0$, $H(t) = \f
 
 $$\Delta t_{\text{crit}} = \frac{\sqrt{3}}{|1 + w|}\,\frac{r_s}{c} \quad \Longrightarrow \quad \chi(t) = \frac{\Delta t_{\text{crit}}}{t_{\text{rip}} - t}$$
 
+The dimensionless adiabatic expansion rate at $\chi = 1$ is:
+
+$$\frac{\dot{H}}{H^2} = \frac{3}{2}|1 + w|, \qquad \left.\frac{\dot{H}}{H}\,\frac{r_s}{c}\right|_{\chi = 1} = \frac{|1 + w|}{\sqrt{3}}$$
+
+Hence for $|1 + w| \ll 1$ (e.g., $w = -1.03 \implies \frac{\dot{H}}{H}\frac{r_s}{c} \approx 1.7\%$), $H(t)$ varies slowly over a black-hole light-crossing time $r_s/c$ all the way to $\chi \approx 1$, making quasi-static Kottler/SdS a quantitatively controlled adiabatic approximation until the final $\Delta t \lesssim r_s/c$.
+
 ---
 
 ## 2. Exact Closed-Form Horizon Roots & Equilibrium Peak
@@ -61,7 +67,7 @@ $$c^2 dt^2 = d\ell_{\text{opt}}^2 = \frac{dr^2}{f(r)^2} + \frac{r^2}{f(r)}\,d\Om
 
 $$\tilde{R}_{\text{opt}}(u;\chi) \equiv \frac{R_{\text{opt}}(r;\chi)}{r_s} = \frac{u}{\sqrt{f(u;\chi)}}$$
 
-- **Exact tortoise / radial optical distance $r^*(u) = \int \frac{du}{f(u)}$:**
+- **Exact tortoise / radial optical distance $r^*(u)/r_s = \int \frac{du}{f(u)}$:**
   For $\chi = 0$: $r^*(u)/r_s = u + \ln|u - 1|$.  
   For $0 < \chi < 1$, partial fractions over the three simple roots $\{u_{\text{BH}}, u_{\text{cosmo}}, u_-\}$ give:
 
@@ -99,7 +105,7 @@ Because the cosmological $\frac{4}{27}\chi^2$ term is constant in the radial eff
 
 $$\frac{d^2 \vec{x}}{d\tilde{\lambda}^2} = -\frac{3}{2}\,\frac{|\tilde{\vec{L}}|^2}{|\vec{x}|^5}\,\vec{x}$$
 
-For equatorial circular accretion disk emission at radius $u$ with angular velocity $\tilde{\Omega}(u;\chi) = \sqrt{\frac{1}{2u^3} - \frac{4}{27}\chi^2}$ (stable orbits exist for $\chi < \chi_{\text{MSCO}} = 0.08$, satisfying $u - 3 + \frac{20}{9}\chi^2 u^3 - \frac{32}{27}\chi^2 u^4 \ge 0$), the exact gravitational + Doppler frequency shift is:
+For equatorial circular accretion disk emission at radius $u$ with counterclockwise angular velocity $\vec{\Omega} = +\tilde{\Omega}(u;\chi)\,\hat{e}_y$, $\tilde{\Omega}(u;\chi) = \sqrt{\frac{1}{2u^3} - \frac{4}{27}\chi^2}$ (stable orbits exist for $\chi < \chi_{\text{MSCO}} = \frac{2}{25} = 0.08$, satisfying $u - 3 + \frac{20}{9}\chi^2 u^3 - \frac{32}{27}\chi^2 u^4 \ge 0$), the exact gravitational + Doppler frequency shift for a backward-traced ray with $\tilde{L}_y = (\vec{x}\times\tilde{\vec{v}})_y$ is:
 
 $$g = \frac{\nu_{\text{obs}}}{\nu_{\text{emit}}} = \frac{\sqrt{1 - \frac{3}{2u}}}{\sqrt{f(u_{\text{obs}};\chi)} + \tilde{L}_y\,\tilde{\Omega}(u;\chi)}$$
 
@@ -111,22 +117,13 @@ $$g = \frac{\nu_{\text{obs}}}{\nu_{\text{emit}}} = \frac{\sqrt{1 - \frac{3}{2u}}
 - **Proper spatial distance between horizons:**
   $$\lim_{\chi \to 1^-} L_{\text{proper}}(\chi) = r_s \lim_{\chi \to 1^-} \int_{u_{\text{BH}}}^{u_{\text{cosmo}}}\frac{du}{\sqrt{f(u;\chi)}} = \frac{3\pi}{2}\,r_s \approx 4.712389\,r_s$$
 - **Bousso–Hawking Horizon Thermal Equilibrium:**
-  $$\kappa_i^{\text{BH}} = \frac{c^2 |f'(u_i)|}{2\sqrt{f_{\max}(\chi)}} \;\xrightarrow{\;\chi \to 1^-\;}\; \frac{2}{3}\frac{c^2}{r_s} \implies T_{\text{BH}}^{\text{BH}} = T_{\text{cosmo}}^{\text{BH}} = \frac{4}{3}\,T_H^{\text{Schw}}$$
+  $$\kappa_i^{\text{BH}} = \frac{c^2 |f'(u_i)|}{2 r_s \sqrt{f_{\max}(\chi)}} \;\xrightarrow{\;\chi \to 1^-\;}\; \frac{2}{3}\frac{c^2}{r_s} \implies T_{\text{BH}}^{\text{BH}} = T_{\text{cosmo}}^{\text{BH}} = \frac{4}{3}\,T_H^{\text{Schw}}$$
 
 ### 5.2 Wheeler's Bag of Gold (1964) & Christodoulou–Rovelli Volume (2015)
 - **Wheeler $C^1$ Bag of Gold** (Schwarzschild mouth $4\pi r_s^2$ matched to $S^3$ FLRW interior at polar angle $\psi_0 \to 0^+$):
   $$a_B = \frac{r_s}{\sin^3\psi_0}, \qquad r_0 = \frac{r_s}{\sin^2\psi_0}, \qquad V_{\text{bag}}(\psi_0) = \frac{2\pi r_s^3}{\sin^9\psi_0}\left(\pi - \psi_0 + \frac{1}{2}\sin 2\psi_0\right) \xrightarrow{\psi_0 \to 0^+} \infty$$
 - **Christodoulou–Rovelli Interior Volume** (real collapse black hole at Eddington–Finkelstein age $v$):
   $$V_{\max}(v) \simeq \frac{3\sqrt{3}\pi}{4}\,r_s^2\,c v \longrightarrow \infty$$
-
-### 5.2.5 Exact Optical-Lapse Manifold $\mathcal{M}(\chi)$ (Unfolding Pocket from Pure Einstein Equations)
-Plotting exact Abramowicz optical radius horizontally against exact local light-clock rate vertically defines the zero-free-parameter surface (`src/physics/optical-lapse-manifold.ts`):
-
-$$R(u;\chi) = \tilde{R}_{\text{opt}}(u;\chi) = \frac{u}{\sqrt{f(u;\chi)}} = \tilde{b}_{\text{crit}}(\chi)\cosh\rho, \qquad Y(u;\chi) = H_0\sqrt{f(u;\chi)} = H_0\,\frac{u}{\tilde{R}_{\text{opt}}(u;\chi)}$$
-
-- **Exact Non-Self-Intersection Proof:** At every $R > \tilde{b}_{\text{crit}}(\chi)$, the upper exterior branch ($u_2 > 1.5$) and lower horizon branch ($u_1 < 1.5$) satisfy $Y_{\text{upper}}(R) - Y_{\text{lower}}(R) = \frac{H_0}{R}(u_2 - u_1) > 0$ identically for all $\chi \in [0, 1)$.
-- **Exact Infinite Pocket at $\chi = 0$:** Upper sheet approaches the flat horizontal exterior plane $Y = H_0$ as $R \to \infty$, curves vertically through the narrow circular photon-sphere mouth ($R = \tilde{b}_{\text{crit}} = 2.598\,r_s$ at $u = 1.5$), and flares horizontally outward to $R \to \infty$ as $Y \to 0^+$ above the $Y = 0$ horizon base plane.
-- **Exact Unfolding to Flatness as $\chi \to 1^-$:** Both $\tilde{b}_{\text{crit}}(\chi) \to \infty$ and $Y_{\max}(\chi) = H_0\sqrt{1 - \chi^{2/3}} \to 0$, smoothly collapsing the entire curved manifold onto the single uniform flat horizon plane $Y \equiv 0$ ($\sqrt{\max(0, f)} \equiv 0$ everywhere for $\chi \ge 1$).
 
 ### 5.3 Exact Singularity-Free Abramowicz Optical Isometric Embedding ($\mathbb{E}^3 / \mathbb{E}^{2,1}$)
 Embedding $d\tilde{\ell}_{\text{opt}}^2 = f^{-2}du^2 + \tilde{R}_{\text{opt}}^2 d\phi^2$ in $\mathbb{E}^3$ ($N \ge 0$) and Lorentzian $\mathbb{E}^{2,1}$ ($N < 0$) (Kristiansson, Sonego & Abramowicz 1998) gives:
@@ -141,7 +138,7 @@ $$u(\rho;\chi) = \frac{3}{4\sin\!\left(\frac{2\pi}{3}-\frac{\alpha}{3}\right)\si
 
 $$\frac{d\hat{Z}}{d\rho} = \sqrt{\left|h(\rho;\chi)^2 - \sinh^2\rho\right|} \ge 0$$
 
-- At $\chi = 0$, the upper exterior ($\rho > 0$) is asymptotically flat while the lower horizon sheet ($\rho < 0$) flares outward to $\tilde{R}_{\text{opt}} \to \infty$ behind the narrow photon-sphere throat ($\tilde{b}_{\text{crit}} = 2.598\,r_s$).
+- At $\chi = 0$, the upper exterior ($\rho > 0$) is asymptotically flat while the lower horizon sheet ($\rho < 0$) flares outward to $\tilde{R}_{\text{opt}} \to \infty$ behind the narrow photon-sphere throat ($\tilde{b}_{\text{crit}} = 2.598$).
 - At exact Nariai ($\chi = 1$), $\alpha \equiv \pi/2$ and $h \equiv 1$, yielding the exact symmetric $\mathbb{H}^2$ hyperbolic catenoid $d\hat{\ell}_{\text{opt}}^2 = d\rho^2 + \cosh^2\rho\,d\phi^2$ with vanishing physical curvature $\tilde{K}_{\text{opt}} = -\frac{4}{27}(1-\chi^2) \to 0$.
 - By Fermat's Principle in static spacetimes, spatial paths of null geodesics are exact unit-speed geodesics of this surface satisfying the singularity-free ODE system $\dot{\rho} = v_r/h$, $\dot{v}_r = \hat{b}^2\sinh\rho/(h\cosh^3\rho)$, $\dot{\phi} = \hat{b}/\cosh^2\rho$ with Clairaut invariant $v_r^2 + \hat{b}^2/\cosh^2\rho \equiv 1$.
 
@@ -151,7 +148,23 @@ On a $t = \text{const}$ slice of the static patch ($0 \le \chi < 1$), ruler geom
 - At $\chi = 0$: exact Einstein–Rosen / Flamm paraboloid $Z(u) = \pm 2\sqrt{u - 1}$.
 - For $0 < \chi < 1$: cosine-horizon parametrization $u(\theta) = \frac{u_{\text{BH}} + u_{\text{cosmo}}}{2} - \frac{u_{\text{cosmo}} - u_{\text{BH}}}{2}\cos\theta$ cancels both horizon singularities identically via Vieta's identity $\frac{4\chi^2}{27}(-u_-) = (u_{\text{BH}} u_{\text{cosmo}})^{-1}$.
 - At $\chi = 1$: smoothly straightens into the exact right circular Nariai cylinder ($R = 1.5\,r_s$, static-patch height $H_{\text{patch}} = \frac{3\pi}{2}\,r_s$).
-- For $\chi > 1$: $f(u;\chi) < 0$ everywhere; no static observer or optical metric exists. The metric becomes homogeneous **Kantowski–Sachs** cosmology whose constant-time spatial slice is an exact infinite flat cylinder $\Sigma = \mathbb{R} \times S^2$ ($K \equiv 0$, $R = u_{\text{eq}}(\chi) = \frac{3}{2}\chi^{-2/3}$), and a comoving observer observes the exact static front-back symmetric sky redshift $g_{\text{KS}}(\theta;\chi) = \left[\frac{F(2u_{\text{eq}})}{F(u_{\text{eq}})}\cos^2\theta + 4\sin^2\theta\right]^{-1/2}$ joining the Nariai $90^\circ$ photon equator continuously at $\chi \to 1^+$.
+- For $\chi > 1$: $f(u;\chi) < 0$ everywhere; no static observer or optical metric exists. The metric becomes homogeneous **Kantowski–Sachs** cosmology whose constant-time 3D spatial slice is $\Sigma = \mathbb{R} \times S^2$ (with 3D Ricci scalar ${}^{(3)}R = 2/r^2$ and an exact **2D equatorial cylinder** $\mathbb{R} \times S^1$ of vanishing Gaussian curvature $K_{\text{2D}} \equiv 0$, displayed at reference slice $R = u_{\text{eq}}(\chi) = \frac{3}{2}\chi^{-2/3}$).
+
+### 5.5 Phenomenological 360° Conformal-Potential Funnel (`src/physics/conformal-funnel.ts`)
+Unlike the two exact GR isometric embeddings above (Sections 5.3 and 5.4), the default interactive **Funnel** (Conformal) view is an **illustrative 360° potential-well visualization** parameterized by two exact SdS quantities—the critical shadow radius $b_{\text{crit}}(\chi) = \frac{3\sqrt{3}}{2\sqrt{1-\chi^2}} r_s$ and the normalized coordinate surface gravity $\hat{\kappa}_{\text{BH}}(\chi) = f'(u_{\text{BH}};\chi)$:
+
+$$\Psi(R;\chi) = 1 + \frac{b_{\text{crit}}(\chi)}{\sqrt{R^2 + (a_0\,b_{\text{crit}}(\chi))^2}}, \qquad Y(R;\chi) = Y_{\text{scale}}\,\hat{\kappa}_{\text{BH}}(\chi)\,\log_2\!\left(\frac{\Psi(b_{\text{crit}};\chi)}{\Psi(R;\chi)}\right)$$
+
+It is normalized so $Y(b_{\text{crit}};\chi) \equiv 0$ identically, flattens smoothly to $Y \equiv 0$ as $\chi \to 1^-$ ($\hat{\kappa}_{\text{BH}} \to 0$), and locks a self-similar dyadic polar ring grid ($b_{\text{crit}}/\Delta R = 3\cdot 2^m$) directly to the optical dilatation rate $\lambda(\chi) = (1-\chi^2)^{-1/2}$. Switch to **Abramowicz** or **Flamm** for strict isometric GR embeddings.
+
+### 5.6 Exact Optical-Lapse Manifold $\mathcal{M}(\chi)$ (Analytical Reference Module)
+Implemented as a verified analytical reference module in `src/physics/optical-lapse-manifold.ts`, plotting exact Abramowicz optical radius horizontally against exact local light-clock rate vertically defines the surface (with dimensionless height $Y/H_0 = \sqrt{f}$ completely free of tunable parameters):
+
+$$R(u;\chi) = \tilde{R}_{\text{opt}}(u;\chi) = \frac{u}{\sqrt{f(u;\chi)}} = \tilde{b}_{\text{crit}}(\chi)\cosh\rho, \qquad \frac{Y(u;\chi)}{H_0} = \sqrt{f(u;\chi)} = \frac{u}{\tilde{R}_{\text{opt}}(u;\chi)}$$
+
+- **Exact Non-Self-Intersection Proof:** At every $R > \tilde{b}_{\text{crit}}(\chi)$, the upper exterior branch ($u_2 > 1.5$) and lower horizon branch ($u_1 < 1.5$) satisfy $Y_{\text{upper}}(R) - Y_{\text{lower}}(R) = \frac{H_0}{R}(u_2 - u_1) > 0$ identically for all $\chi \in [0, 1)$.
+- **Exact Infinite Pocket at $\chi = 0$:** Upper sheet approaches the flat horizontal exterior plane $Y = H_0$ as $R \to \infty$, curves vertically through the narrow circular photon-sphere mouth ($R = \tilde{b}_{\text{crit}} = 2.598$ at $u = 1.5$), and flares horizontally outward to $R \to \infty$ as $Y \to 0^+$ above the $Y = 0$ horizon base plane.
+- **Exact Unfolding to Flatness as $\chi \to 1^-$:** Both $\tilde{b}_{\text{crit}}(\chi) \to \infty$ and $Y_{\max}(\chi) = H_0\sqrt{1 - \chi^{2/3}} \to 0$, smoothly collapsing the entire curved manifold onto the single uniform flat horizon plane $Y \equiv 0$ ($\sqrt{\max(0, f)} \equiv 0$ everywhere for $\chi \ge 1$).
 
 ---
 
@@ -197,6 +210,7 @@ Using the canonical tortoise coordinate $r^*(u;\chi)$ normalized so $r^*(\infty)
 | **0.700** | $1.095418$ | $1.902651$ | $3.040543$ | $0.211626$ | $0.460029$ | $3.638034$ | $61.60^\circ$ | $[1.20035, 2.46493]$ | $6.600126$ |
 | **0.950** | $1.281160$ | $1.552180$ | $1.859059$ | $0.033617$ | $0.183351$ | $8.320503$ | $79.38^\circ$ | $[1.34153, 1.74533]$ | $4.946286$ |
 | **0.999** | $1.462564$ | $1.501001$ | $1.540105$ | $0.000667$ | $0.025822$ | $58.109279$ | $88.52^\circ$ | $[1.47343, 1.52824]$ | $4.716844$ |
+| **0.9999** | $1.487885$ | $1.500100$ | $1.512382$ | $0.000067$ | $0.008165$ | $183.716324$ | $89.53^\circ$ | $[1.49142, 1.50874]$ | $4.712834$ |
 | **1.000** | $1.500000$ | $1.500000$ | $1.500000$ | $0.000000$ | $0.000000$ | $\infty$ | $90.00^\circ$ | $[1.50000, 1.50000]$ | $4.712389$ ($3\pi/2$) |
 | **1.200** | None | $1.328323^\dagger$ | None | $-0.129243$ | N/A ($f<0$) | None | None | None | None |
 

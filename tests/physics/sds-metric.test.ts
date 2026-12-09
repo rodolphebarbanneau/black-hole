@@ -91,6 +91,12 @@ describe('Exact Schwarzschild-de Sitter (Kottler) Metric & Convergence', () => {
 
     const above = solveCircularOrbitBounds(0.085);
     expect(above.hasStableOrbits).toBe(false);
+
+    // Uncapped OSCO accuracy even for tiny cosmological expansion chi = 1e-10
+    const tiny = solveCircularOrbitBounds(1e-10);
+    expect(tiny.hasStableOrbits).toBe(true);
+    expect(tiny.uISCO).toBeCloseTo(3.0, 8);
+    expect(tiny.uOSCO).toBeCloseTo(Math.pow(27 / (32 * 1e-20), 1 / 3), -2);
   });
 
   it('verifies Bousso-Hawking thermal equilibrium T_N = (4/3) T_H^Schw at chi -> 1^-', () => {
@@ -133,5 +139,30 @@ describe('Exact Schwarzschild-de Sitter (Kottler) Metric & Convergence', () => {
     const alphaInside = shadowHalfAngleRad(1.2, 0);
     expect(alphaInside).toBeGreaterThan(Math.PI / 2);
     expect(skySolidAngleFraction(alphaInside)).toBeGreaterThan(0.65);
+  });
+
+  it('returns exact continuous limiting values for shadowHalfAngleRad when f <= 0 across horizons', () => {
+    const chi = 0.5;
+    const { uBH, uCosmo } = solveHorizons(chi);
+
+    // Approaching cosmological horizon from inside static patch: continuous limit is 0 (NOT pi/2)
+    expect(Math.abs(shadowHalfAngleRad(uCosmo - 1e-6, chi))).toBeLessThan(0.01);
+    expect(shadowHalfAngleRad(uCosmo, chi)).toBeCloseTo(0, 7);
+
+    // Strictly where f <= 0 and uObs > 1.5: exact 0
+    expect(metricLapse(uCosmo + 1e-6, chi)).toBeLessThanOrEqual(0);
+    expect(shadowHalfAngleRad(uCosmo + 1e-6, chi)).toBe(0);
+    expect(shadowHalfAngleRad(uCosmo + 0.5, chi)).toBe(0);
+
+    // At photon sphere u === 1.5 (including degenerate f <= 0 boundary): exact pi/2
+    expect(shadowHalfAngleRad(PHOTON_SPHERE_U, chi)).toBeCloseTo(Math.PI / 2, 12);
+    expect(shadowHalfAngleRad(PHOTON_SPHERE_U, 1.0)).toBe(Math.PI / 2);
+    expect(shadowHalfAngleRad(PHOTON_SPHERE_U, 1 - Number.EPSILON / 2)).toBe(Math.PI / 2);
+
+    // Approaching and inside black hole horizon (f <= 0, uObs < 1.5): continuous limit is pi
+    expect(Math.abs(shadowHalfAngleRad(uBH + 1e-6, chi) - Math.PI)).toBeLessThan(0.01);
+    expect(metricLapse(uBH - 1e-6, chi)).toBeLessThanOrEqual(0);
+    expect(shadowHalfAngleRad(uBH - 1e-6, chi)).toBe(Math.PI);
+    expect(shadowHalfAngleRad(uBH - 0.1, chi)).toBe(Math.PI);
   });
 });

@@ -3,10 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
     <title>Folded Infinity — Schwarzschild–de Sitter Relativistic Observatory</title>
     <meta
       name="description"
       content="Exact WebGL2 Schwarzschild-de Sitter null-geodesic raytracing, distorted polar conformal funnel, Abramowicz optical and Flamm-Kottler spatial isometric embeddings, and Penrose-Carter diagnostics."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="canonical" href="https://rodolphebarbanneau.github.io/black-hole/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Folded Infinity" />
+    <meta property="og:title" content="Folded Infinity — Schwarzschild–de Sitter Black Hole Observatory" />
+    <meta
+      property="og:description"
+      content="Interactive WebGL2 Schwarzschild–de Sitter black hole observatory with exact null-geodesic raytracing, optical &amp; Flamm embeddings, and Penrose–Carter diagnostics."
+    />
+    <meta property="og:url" content="https://rodolphebarbanneau.github.io/black-hole/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Folded Infinity — Schwarzschild–de Sitter Black Hole Observatory" />
+    <meta
+      name="twitter:description"
+      content="Interactive WebGL2 Schwarzschild–de Sitter black hole observatory with exact null-geodesic raytracing, optical &amp; Flamm embeddings, and Penrose–Carter diagnostics."
     />
     <style>
       html,
@@ -26,12 +43,35 @@
     <link rel="stylesheet" href="/src/styles/main.css" />
   </head>
   <body>
-    <div id="app" data-tab="observatory" data-view="split" data-ready="false">
+    <noscript>
+      <div
+        class="noscript-banner"
+        role="alert"
+        style="position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;background:#000000;color:#ededed;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;"
+      >
+        <div class="noscript-card">
+          <p class="noscript-kicker">JAVASCRIPT &amp; WEBGL2 REQUIRED</p>
+          <h1>Folded Infinity — Schwarzschild–de Sitter Observatory</h1>
+          <p>
+            This live relativistic black hole observatory requires JavaScript and WebGL2 for
+            null-geodesic raytracing, 3D optical &amp; Flamm embeddings, and Penrose–Carter
+            diagnostics.
+          </p>
+          <p>
+            Enable JavaScript to launch the observatory, or read the full theoretical papers and
+            source code on
+            <a href="https://github.com/rodolphebarbanneau/black-hole" target="_blank" rel="noopener noreferrer">
+              GitHub ↗
+            </a>.
+          </p>
+        </div>
+      </div>
+    </noscript>
+    <div id="app" data-tab="observatory" data-ready="false">
       <!-- ROW 1: 44px Header Bar -->
       <header class="hdr" role="banner">
         <div class="hdr-left">
           <span class="hdr-brand">FOLDED INFINITY</span>
-          <span class="hdr-sub">/ Schwarzschild–de Sitter</span>
         </div>
 
         <nav class="hdr-tabs" role="tablist" aria-label="Workspace Views">
@@ -42,85 +82,193 @@
             <span class="tab-idx">02</span>Math &amp; Penrose
           </button>
           <button type="button" class="hdr-tab" role="tab" aria-selected="false" data-tab-btn="paper">
-            <span class="tab-idx">03</span>Paper
+            <span class="tab-idx">03</span>Paper &amp; Docs
           </button>
         </nav>
 
         <div class="hdr-right">
           <div class="seg-group" id="view-mode-group" role="group" aria-label="Viewport Layout">
-            <button type="button" class="seg-item active" data-view-mode="split">Split</button>
-            <button type="button" class="seg-item" data-view-mode="optical">Optical</button>
-            <button type="button" class="seg-item" data-view-mode="geometry">Manifold</button>
+            <button type="button" class="seg-item active" data-view-mode="split" aria-pressed="true">Split</button>
+            <button type="button" class="seg-item" data-view-mode="optical" aria-pressed="false">Sky</button>
+            <button type="button" class="seg-item" data-view-mode="geometry" aria-pressed="false">3D</button>
           </div>
-          <span class="hdr-regime-pill hidden" id="hdr-regime-pill">SCHWARZSCHILD · χ=0.0000</span>
-          <button type="button" class="hdr-btn" id="btn-snapshot" title="Export PNG snapshot">PNG</button>
+          <button type="button" class="hdr-btn" id="btn-snapshot" title="Export high-resolution PNG snapshot">
+            Export PNG
+          </button>
+          <a
+            class="hdr-btn hdr-github"
+            href="https://github.com/rodolphebarbanneau/black-hole"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="View source code &amp; documentation on GitHub"
+            aria-label="View source on GitHub"
+          >GitHub ↗</a>
         </div>
       </header>
 
       <!-- ROW 2: Unobstructed Main Workspace -->
       <main class="workspace" id="workspace">
-        <!-- TAB 01: OBSERVATORY (44% Optical | 1px | 56% Exact GR Manifold) -->
+        <!-- TAB 01: OBSERVATORY (44% Sky Raytracer | 1px | 56% 3D Manifold) -->
         <section class="ws-pane ws-observatory active" id="pane-observatory" data-tab-pane="observatory">
           <div id="webgl-host" aria-label="Dual-pane relativistic observatory canvas"></div>
           <div
             id="hit-optical"
             class="pane-hit"
-            aria-label="Drag to orbit optical view; scroll to adjust observer distance; double-click to reset"
+            aria-label="Drag to orbit sky view; scroll to adjust observer distance; double-click to reset"
             title="Drag to orbit · Scroll to move closer/farther · Double-click to reset"
           ></div>
           <div
             id="hit-geometry"
             class="pane-hit"
-            aria-label="Drag to orbit 3D manifold; scroll to zoom"
-            title="Drag to orbit around black hole center · Scroll to zoom"
+            aria-label="Drag to orbit 3D manifold; scroll to zoom; double-click to reset"
+            title="Drag to orbit around black hole center · Scroll to zoom · Double-click to reset"
           ></div>
 
           <div class="obs-hud" id="obs-hud">
             <div class="obs-seam" id="obs-seam" aria-hidden="true"></div>
 
-            <div class="fig-tag" id="fig-optical">
-              <span class="fig-idx">FIG 1.1</span>
-              <span class="fig-sep">—</span>
-              <span class="fig-name" id="fig-optical-name">Optical View · 2α_BH 28.5°</span>
+            <!-- Left Pane HUD: Sky Raytracer -->
+            <div class="pane-hud pane-hud-optical" id="pane-hud-optical">
+              <div class="pane-hud-head">
+                <div class="fig-tag" id="fig-optical">
+                  <span class="fig-idx">FIG 1.1</span>
+                  <span class="fig-sep">—</span>
+                  <span class="fig-name" id="fig-optical-name">180° Stereographic · 2α_BH 28.5°</span>
+                </div>
+                <div class="pane-toolbar" role="group" aria-label="Sky View Overlays">
+                  <button
+                    type="button"
+                    class="tb-btn active"
+                    data-layer="disk"
+                    aria-pressed="true"
+                    title="Toggle relativistic Keplerian accretion disk"
+                  >Disk</button>
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    data-layer="grid"
+                    aria-pressed="false"
+                    title="Toggle 15° background celestial coordinate grid"
+                  >Grid</button>
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    data-layer="reticle"
+                    aria-pressed="false"
+                    title="Toggle 30° angular scale and BH shadow rim"
+                  >Scale</button>
+                </div>
+              </div>
+
+              <div class="pane-hud-foot">
+                <div class="fig-foot" id="foot-optical">
+                  r_obs 10.00 r_s · Drag to orbit · Scroll to zoom
+                </div>
+                <div class="pane-toolbar" role="group" aria-label="Optical Lens &amp; Reset">
+                  <button
+                    type="button"
+                    class="tb-btn active"
+                    data-lens-mode="stereographic"
+                    aria-pressed="true"
+                    title="Fixed 180° Penrose–Rindler conformal stereographic lens"
+                  >180°</button>
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    data-lens-mode="allsky"
+                    aria-pressed="false"
+                    title="Fixed 360° equidistant all-sky dome (front BH + rear sky)"
+                  >360°</button>
+                  <span class="tb-sep" aria-hidden="true"></span>
+                  <button
+                    type="button"
+                    class="tb-btn tb-icon"
+                    id="btn-reset-optical"
+                    aria-label="Reset sky camera and observer distance"
+                    title="Reset camera orientation &amp; observer distance (double-click canvas)"
+                  >↺</button>
+                </div>
+              </div>
             </div>
-            <div class="fig-foot" id="foot-optical">
-              BH 1.5% · Cosmo 98.5% of 4π sky · r_BH 1.00 · r_c ∞ · r_obs 10.00 r_s
-            </div>
 
-            <div class="fig-tag" id="fig-manifold">
-              <span class="fig-idx">FIG 1.2</span>
-              <span class="fig-sep">—</span>
-              <span class="fig-name" id="fig-manifold-name">Conformal Funnel · λ = 1.00× · R_H = 2.60 r_s</span>
-            </div>
+            <!-- Right Pane HUD: 3D Geometric Manifold -->
+            <div class="pane-hud pane-hud-geometry" id="pane-hud-geometry">
+              <div class="pin-marker pin-singularity" id="marker-singularity" aria-hidden="true">S (→ −∞)</div>
+              <div class="pin-marker pin-horizon" id="marker-horizon" aria-hidden="true">b_crit · 2.60 r_s</div>
 
-            <div class="pin-marker pin-singularity" id="marker-singularity" aria-hidden="true">S (→ ∞)</div>
-            <div class="pin-marker pin-horizon" id="marker-horizon" aria-hidden="true">H · 2.60 r_s</div>
+              <div class="pane-hud-head">
+                <div class="fig-tag" id="fig-manifold">
+                  <span class="fig-idx">FIG 1.2</span>
+                  <span class="fig-sep">—</span>
+                  <span class="fig-name" id="fig-manifold-name">Conformal Funnel · λ = 1.00× · b_crit = 2.60 r_s</span>
+                </div>
+                <div class="pane-toolbar" role="group" aria-label="3D Manifold Camera &amp; Geodesics">
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    data-layer="geodesics"
+                    aria-pressed="false"
+                    title="Toggle stationary Fermat–Abramowicz null geodesics"
+                  >Rays</button>
+                  <span class="tb-sep" aria-hidden="true"></span>
+                  <button
+                    type="button"
+                    class="tb-btn active"
+                    data-cam-preset="canonical"
+                    aria-pressed="true"
+                    title="3/4 perspective view"
+                  >3/4</button>
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    data-cam-preset="profile"
+                    aria-pressed="false"
+                    title="Horizontal profile view"
+                  >Side</button>
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    data-cam-preset="polar"
+                    aria-pressed="false"
+                    title="Top-down polar view"
+                  >Top</button>
+                  <span class="tb-sep" aria-hidden="true"></span>
+                  <button
+                    type="button"
+                    class="tb-btn tb-icon"
+                    id="btn-reset-geometry"
+                    aria-label="Reset 3D manifold camera"
+                    title="Reset 3D manifold camera (double-click canvas)"
+                  >↺</button>
+                </div>
+              </div>
 
-            <div class="obs-legend" id="obs-legend" aria-label="Manifold contour legend"></div>
-
-            <div class="obs-inline-ctrl" id="obs-inline-ctrl">
-              <button type="button" class="inline-tab active" data-cam-preset="canonical" title="3/4 perspective view">3/4</button>
-              <button type="button" class="inline-tab" data-cam-preset="profile" title="Horizontal profile view">Side</button>
-              <button type="button" class="inline-tab" data-cam-preset="polar" title="Top-down polar view">Top</button>
-              <span class="inline-sep" aria-hidden="true"></span>
-              <button
-                type="button"
-                class="inline-tab active"
-                data-geom-mode="conformal"
-                title="Distorted polar conformal funnel: horizon H(χ) = b_crit(χ) at Y = 0, stretched interior descending to singularity S"
-              >Conformal</button>
-              <button
-                type="button"
-                class="inline-tab"
-                data-geom-mode="optical"
-                title="Abramowicz optical metric isometric embedding (photon-sphere waist at 1.5 r_s)"
-              >Optical</button>
-              <button
-                type="button"
-                class="inline-tab"
-                data-geom-mode="flamm"
-                title="Flamm–Kottler proper spatial slice showing both black hole horizon r_BH and cosmic horizon r_c"
-              >Flamm</button>
+              <div class="pane-hud-foot">
+                <div class="obs-legend" id="obs-legend" aria-label="Manifold contour legend"></div>
+                <div class="pane-toolbar" role="group" aria-label="3D Geometric Representation">
+                  <button
+                    type="button"
+                    class="tb-btn active"
+                    data-geom-mode="conformal"
+                    aria-pressed="true"
+                    title="Phenomenological 360° conformal-potential funnel driven by exact SdS b_crit(χ) and κ̂_BH(χ)"
+                  >Funnel</button>
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    data-geom-mode="optical"
+                    aria-pressed="false"
+                    title="Exact GR isometric embedding of the Abramowicz optical metric in E³ / E²·¹"
+                  >Abramowicz</button>
+                  <button
+                    type="button"
+                    class="tb-btn"
+                    data-geom-mode="flamm"
+                    aria-pressed="false"
+                    title="Exact GR isometric embedding of the Flamm–Kottler proper spatial slice in E³"
+                  >Flamm</button>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -131,7 +279,7 @@
             <article class="math-cell">
               <header class="cell-hdr">
                 <div class="cell-title"><span class="fig-idx">FIG 2.1</span><span>PENROSE–CARTER DIAGRAM</span></div>
-                <div class="cell-meta" id="meta-penrose">SCHWARZSCHILD · χ = 0.000</div>
+                <div class="cell-meta" id="meta-penrose">r_BH = 1.00 · r_c = ∞</div>
               </header>
               <div class="cell-body"><canvas id="canvas-penrose"></canvas></div>
             </article>
@@ -155,7 +303,7 @@
             <article class="math-cell math-cell-split">
               <header class="cell-hdr">
                 <div class="cell-title"><span class="fig-idx">FIG 2.4</span><span>CURVATURE &amp; EQUATIONS</span></div>
-                <div class="cell-meta" id="meta-curv">r_s⁴ K = 12/u⁶ + (128/243)χ⁴</div>
+                <div class="cell-meta" id="meta-curv">WEYL 12/u⁶ · K_opt(1.5) = −0.148</div>
               </header>
               <div class="cell-sub-plot"><canvas id="canvas-curvature"></canvas></div>
               <div class="cell-sub-eqs" id="live-equations-sheet"></div>
@@ -163,77 +311,94 @@
           </div>
         </section>
 
-        <!-- TAB 03: PAPER (Single-Column Academic Monograph) -->
+        <!-- TAB 03: PAPER & DOCS (Three-Column Research Reader for all docs/) -->
         <section class="ws-pane ws-paper" id="pane-paper" data-tab-pane="paper">
-          <article class="paper-doc" id="paper-doc"></article>
+          <div class="docs-shell" id="docs-shell"></div>
         </section>
       </main>
 
-      <!-- ROW 3: Unified Bottom Scientific Console -->
+      <!-- ROW 3: Unified Bottom Scientific Console (3-Module Single Row) -->
       <footer class="console" id="console-dock" role="contentinfo">
         <div class="status-bar" id="status-bar">
           <span class="ep-tag ep-gr" id="status-badge">SCHWARZSCHILD</span>
           <p class="status-text" id="status-text">
-            Vacuum static black hole: photon sphere at 1.50 r_s creates a 2.60 r_s apparent mouth while the interior optical geometry diverges without bound.
+            Vacuum static black hole: photon sphere at 1.50 r_s creates a 2.60 r_s apparent mouth while near-horizon optical geometry (r → r_BH⁺) diverges without bound.
           </p>
           <span class="status-formula" id="status-formula">f(u) = 1 − 1/u · K_opt(1.5) = −0.148</span>
         </div>
 
         <div class="inst-row">
           <div class="inst-mod mod-transport">
-            <button type="button" class="t-btn" id="btn-pause" title="Pause / Resume simulation (Space)">PAUSE</button>
-            <button type="button" class="t-btn t-btn-sweep" id="btn-sweep" title="Sweep convergence χ logarithmically toward the Nariai limit (0 → 0.9999)">SWEEP</button>
+            <button type="button" class="t-btn" id="btn-pause" aria-pressed="false" title="Pause / Resume simulation (Space)">PAUSE</button>
+            <button
+              type="button"
+              class="t-btn t-btn-sweep"
+              id="btn-sweep"
+              aria-pressed="false"
+              title="Sweep convergence χ logarithmically toward the Nariai limit (0 → 0.9999)"
+            >SWEEP</button>
           </div>
 
           <div class="inst-mod mod-chi">
             <div class="mod-top">
-              <label class="mod-lbl" for="slider-chi" title="Dimensionless cosmic expansion ratio χ = H / H_crit on a logarithmic scale toward the asymptotic Nariai limit χ → 1⁻">
+              <label
+                class="mod-lbl"
+                for="slider-chi"
+                title="Dimensionless cosmic expansion ratio χ = H / H_crit on a logarithmic scale toward the asymptotic Nariai limit χ → 1⁻"
+              >
                 Convergence χ = H / H_crit → 1⁻ (log)
               </label>
-              <span class="mod-val-group">
-                <span class="chi-regime" id="chi-regime">SCHWARZSCHILD</span>
-                <strong class="mod-val" id="readout-chi">0.0000</strong>
-              </span>
+              <strong class="mod-val" id="readout-chi">0.0000</strong>
             </div>
             <div class="chi-track-wrap">
+              <div class="chi-notches" aria-hidden="true">
+                <i style="--p: 0"></i>
+                <i style="--p: 0.25"></i>
+                <i style="--p: 0.5"></i>
+                <i style="--p: 0.75"></i>
+                <i style="--p: 1"></i>
+              </div>
               <input type="range" id="slider-chi" class="v-range chi-range" min="0" max="4" step="0.005" value="0" />
             </div>
             <div class="chi-ticks">
-              <button type="button" data-chi-jump="0">0.00</button>
-              <button type="button" data-chi-jump="0.9">0.9</button>
-              <button type="button" data-chi-jump="0.99">0.99</button>
-              <button type="button" data-chi-jump="0.999">0.999</button>
-              <button type="button" data-chi-jump="0.9999" class="tick-nariai">0.9999</button>
-            </div>
-          </div>
-
-          <div class="inst-mod mod-layers">
-            <div class="pill-2x2" role="group" aria-label="Visual Layer Toggles">
-              <button type="button" class="p3-btn active" data-layer="disk" aria-pressed="true" title="Toggle relativistic Keplerian accretion disk (left view)">Disk</button>
-              <button type="button" class="p3-btn" data-layer="geodesics" aria-pressed="false" title="Toggle null geodesic light paths on the 3D manifold (right view)">Geodesics</button>
-              <button type="button" class="p3-btn" data-layer="grid" aria-pressed="false" title="Toggle 15° background celestial coordinate grid (left view)">Sky Grid</button>
-              <button type="button" class="p3-btn" data-layer="reticle" aria-pressed="false" title="Toggle calibrated 30° angular rings, BH shadow rim, and 180° antipode rim (left view)">Angle Scale</button>
+              <button type="button" class="is-current" data-tick-pos="0" data-chi-jump="0">0.00</button>
+              <button type="button" data-tick-pos="0.25" data-chi-jump="0.9">0.9</button>
+              <button type="button" data-tick-pos="0.5" data-chi-jump="0.99">0.99</button>
+              <button type="button" data-tick-pos="0.75" data-chi-jump="0.999">0.999</button>
+              <button type="button" data-tick-pos="1" data-chi-jump="0.9999" class="tick-nariai">0.9999</button>
             </div>
           </div>
 
           <div class="inst-mod mod-kpis" aria-label="Live Physical Readouts">
-            <div class="kpi" title="Exact fraction of the observer's full 4π celestial sphere covered by the black hole horizon vs. the cosmological horizon">
-              <span class="kpi-lbl">BH / Cosmo Sky</span>
+            <div
+              class="kpi"
+              title="Exact fraction of the observer's full 4π celestial sphere covered by the black hole horizon vs. the exterior or cosmological sky"
+            >
+              <span class="kpi-lbl" id="kpi-shadow-lbl">SKY (BH / EXT)</span>
               <span class="kpi-val" id="kpi-shadow">1.5% / 98.5%</span>
               <span class="kpi-sub" id="kpi-shadow-sub">2α_BH 28.5°</span>
             </div>
-            <div class="kpi" title="Peak metric lapse f_max = 1 − χ^(2/3) between the black hole and cosmological horizons; drops to 0 as exterior dilation matches the horizon">
-              <span class="kpi-lbl">Exterior Lapse f_max</span>
+            <div
+              class="kpi"
+              title="Peak metric lapse f_max = 1 − χ^(2/3) between the black hole and cosmological horizons; drops to 0 as exterior dilation matches the horizon"
+            >
+              <span class="kpi-lbl">LAPSE f_max</span>
               <span class="kpi-val" id="kpi-contrast">1.0000</span>
               <span class="kpi-bar"><i id="kpi-contrast-fill"></i></span>
             </div>
-            <div class="kpi" title="Apparent optical horizon radius R_H(χ) = b_crit(χ) = (3√3 / 2) / √(1 − χ²) r_s and optical dilatation factor λ = 1 / √(1 − χ²)">
-              <span class="kpi-lbl">Optical Horizon R_H</span>
+            <div
+              class="kpi"
+              title="Exact critical shadow impact parameter / optical photon-sphere waist b_crit(χ) = (3√3 / 2) / √(1 − χ²) r_s and optical dilatation λ = 1 / √(1 − χ²) (distinct from event horizon r_BH ∈ [1, 1.5) r_s)"
+            >
+              <span class="kpi-lbl">WAIST b_crit</span>
               <span class="kpi-val" id="kpi-bcrit">2.60 r_s</span>
               <span class="kpi-sub" id="kpi-bcrit-sub">λ = 1.00×</span>
             </div>
-            <div class="kpi" title="Schwarzschild-de Sitter event horizon r_BH and cosmological horizon r_c (both converge to 1.50 r_s as χ → 1⁻) plus local light-clock rate √f">
-              <span class="kpi-lbl">Horizons r_BH / r_c</span>
+            <div
+              class="kpi"
+              title="Schwarzschild-de Sitter event horizon r_BH and cosmological horizon r_c (both converge to 1.50 r_s as χ → 1⁻) plus local light-clock rate √f"
+            >
+              <span class="kpi-lbl">HORIZONS r_BH / r_c</span>
               <span class="kpi-val" id="kpi-clock">1.00 / ∞</span>
               <span class="kpi-sub" id="kpi-clock-sub">clock √f 0.949</span>
             </div>

@@ -14,14 +14,14 @@ import {
 const HALF_RINGS = 112;
 const TOTAL_RINGS = HALF_RINGS * 2 + 1;
 const ANGULAR_SEGMENTS = 128;
-const FLARE_RATIO = 18.0; // Reaches R_vis ~ 46-75 -> dissolves 100% into #050507 fog with zero rim!
+const FLARE_RATIO = 18.0; // Reaches R_vis ~ 46-75 -> dissolves 100% into #06070a fog with zero rim!
 const RIBBON_HALF_W = 0.026;
 
 /**
  * Exact Abramowicz E^3 / E^{2,1} Optical Metric Isometric Embedding (180-deg cutaway on Z = 0):
  * - Singularity-free hyperbolic parametrization (rho, phi) across all chi in [0, 1] (including exact Nariai H^2 catenoid!).
  * - Switches cleanly to the exact Kantowski-Sachs homogeneous flat cylinder for chi > 1.002.
- * - Crisp Z = 0 alabaster cutaway silhouette ribbon fading identically with #050507 radial/vertical fog.
+ * - Crisp Z = 0 alabaster cutaway silhouette ribbon fading identically with #06070a radial/vertical fog.
  * - Zero floating 360-deg wire hoops, zero fake heuristic slabs.
  */
 export class OpticalTrumpetMesh {
@@ -83,7 +83,6 @@ export class OpticalTrumpetMesh {
       uniforms: {
         uChi: { value: initialChi },
         uObsU: { value: 10 },
-        uUEq: { value: 1e6 },
         uUBH: { value: 1 },
         uUCosmo: { value: 1e6 },
         uUE1: { value: this.latestData.uE1 },

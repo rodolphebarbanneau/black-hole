@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software or theoretical framework, please cite it using these metadata."
+title: "Folded Infinity: Schwarzschild–de Sitter Relativistic Observatory"
+type: software
+authors:
+  - family-names: Barbanneau
+    given-names: Rodolphe
+version: "2.0.0"
+date-released: "2026-12-09"
+repository-code: "https://github.com/rodolphebarbanneau/black-hole"
+url: "https://rodolphebarbanneau.github.io/black-hole/"
+license: MIT
+keywords:
+  - black-hole
+  - general-relativity
+  - schwarzschild-de-sitter
+  - nariai
+  - webgl2
+  - raytracing
+  - penrose-diagram
+  - cosmology

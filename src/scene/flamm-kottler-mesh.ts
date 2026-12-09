@@ -81,7 +81,6 @@ export class FlammKottlerMesh {
       uniforms: {
         uChi: { value: initialChi },
         uObsU: { value: 10 },
-        uUEq: { value: 1e6 },
         uUBH: { value: 1 },
         uUCosmo: { value: 1e6 },
         uUE1: { value: 0 },
@@ -226,7 +225,7 @@ export class FlammKottlerMesh {
     this.ribbonGeo.computeBoundingSphere();
 
     // When u_cosmo is finite & inside view, keep fog distant so the true bounded horizon edge stays crisp;
-    // when extending to infinity (chi ~ 0 or KS cylinder), dissolve smoothly into #050507 fog!
+    // when extending to infinity (chi ~ 0 or KS cylinder), dissolve smoothly into #06070a fog!
     const fogStartR = reachesCosmoHorizon ? 40.0 : 14.0;
     const fogScaleR = reachesCosmoHorizon ? 24.0 : 18.0;
     const fogStartY = isKantowskiSachs ? 8.5 : reachesCosmoHorizon ? 26.0 : 12.5;

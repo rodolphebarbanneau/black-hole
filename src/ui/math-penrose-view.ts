@@ -1,6 +1,7 @@
 import katex from 'katex';
 import {
   PHOTON_SPHERE_U,
+  canonicalTortoise,
   evaluateCurvatureInvariants,
   metricLapse,
   opticalRadius,
@@ -12,12 +13,20 @@ import {
 } from '@/physics';
 import { formatSci } from '@/config/observatory-config';
 
+interface LegendSwatchItem {
+  label: string;
+  color: string;
+  kind: 'solid' | 'dashed' | 'dotted' | 'dot';
+}
+
+const MONO_FONT = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
 /**
  * Tab 02: Full-Screen 2x2 Swiss Mathematical & Penrose-Carter Conformal Workbench.
- *  - FIG 2.1: Exact Penrose-Carter Conformal Diagram (all 4 regimes, zero text collisions!)
- *  - FIG 2.2: Exact Metric Lapse f(u; chi) & Clock Rate sqrt(f) with clipped curves & live hover readout
- *  - FIG 2.3: Exact Optical Circumference R_opt(u; chi) / r_s with clipped asymptotes & y-ticks
- *  - FIG 2.4: Exact Weyl vs Ricci Curvature Decomposition + 4 Core Live KaTeX Equations (zero scroll!)
+ *  - FIG 2.1: Exact Penrose-Carter Conformal Diagram (full i- to i+ worldlines, zero collisions)
+ *  - FIG 2.2: Exact Metric Lapse f(u; chi) & Clock Rate sqrt(f) with multi-color swatch legend
+ *  - FIG 2.3: Exact Optical Circumference R_opt(u; chi) / r_s (dynamic yMax & cosine-clustered trough)
+ *  - FIG 2.4: Exact Weyl vs Ricci Curvature Decomposition + 4 Cached Live KaTeX Equations (zero hover lag)
  */
 export class MathPenroseView {
   private readonly canvasPenrose: HTMLCanvasElement;
@@ -30,6 +39,9 @@ export class MathPenroseView {
   private readonly metaOptical: HTMLElement;
   private readonly metaCurv: HTMLElement;
   private readonly eqSheet: HTMLElement;
+
+  private eqValEls: HTMLElement[] = [];
+  private lastEqKey = '';
 
   private hoverU = -1;
   private uMinAxis = 0.55;
@@ -49,6 +61,8 @@ export class MathPenroseView {
     this.metaCurv = document.getElementById('meta-curv') as HTMLElement;
     this.eqSheet = document.getElementById('live-equations-sheet') as HTMLElement;
 
+    this.initLiveEquations();
+
     for (const c of [this.canvasLapse, this.canvasOptical, this.canvasCurv]) {
       this.attachRadialHover(c);
     }
@@ -63,6 +77,32 @@ export class MathPenroseView {
     }
   }
 
+  /** Build the 4 KaTeX equation rows ONCE in constructor so pointermove never invokes KaTeX. */
+  private initLiveEquations(): void {
+    const tex = (s: string): string =>
+      katex.renderToString(s, { displayMode: false, throwOnError: false, strict: 'ignore' });
+
+    const specs = [
+      { eq: tex('f(u;\\chi) = 1 - u^{-1} - \\tfrac{4}{27}\\chi^2 u^2'), prefix: 'f_max = ' },
+      { eq: tex('\\tilde{b}_{\\text{crit}} = \\tfrac{3\\sqrt{3}}{2\\sqrt{1-\\chi^2}}'), prefix: 'b_crit = ' },
+      { eq: tex('\\tilde{K}_{\\text{opt}}(1.5) = -\\tfrac{4}{27}(1 - \\chi^2)'), prefix: 'r_s² K_opt = ' },
+      { eq: tex('r_s^4 K = \\tfrac{12}{u^6} + \\tfrac{128}{243}\\chi^4'), prefix: 'r_s⁴ K(u_obs) = ' },
+    ];
+
+    this.eqSheet.innerHTML = specs
+      .map(
+        (s, idx) => `
+          <div class="eq-live-row">
+            <div class="eq-live-tex">${s.eq}</div>
+            <div class="eq-live-val">${s.prefix}<strong data-eq-val="${idx}">—</strong></div>
+          </div>
+        `,
+      )
+      .join('');
+
+    this.eqValEls = Array.from(this.eqSheet.querySelectorAll<HTMLElement>('[data-eq-val]'));
+  }
+
   private attachRadialHover(canvas: HTMLCanvasElement): void {
     const padL = 44;
     const padR = 16;
@@ -70,11 +110,11 @@ export class MathPenroseView {
       const rect = canvas.getBoundingClientRect();
       const t = (e.clientX - rect.left - padL) / Math.max(1, rect.width - padL - padR);
       this.hoverU = t >= 0 && t <= 1 ? this.uMinAxis + t * (this.uMaxAxis - this.uMinAxis) : -1;
-      if (this.active && this.latestMetrics) this.render(this.latestMetrics);
+      if (this.active && this.latestMetrics) this.renderPlotsOnly(this.latestMetrics);
     });
     canvas.addEventListener('pointerleave', () => {
       this.hoverU = -1;
-      if (this.active && this.latestMetrics) this.render(this.latestMetrics);
+      if (this.active && this.latestMetrics) this.renderPlotsOnly(this.latestMetrics);
     });
   }
 
@@ -90,6 +130,23 @@ export class MathPenroseView {
     this.latestMetrics = metrics;
     if (!this.active) return;
 
+    this.computeRadialAxis(metrics);
+    this.drawCanvas(this.canvasPenrose, (ctx, w, h) => this.drawPenroseDiagram(ctx, w, h, metrics));
+    this.drawCanvas(this.canvasLapse, (ctx, w, h) => this.drawLapsePlot(ctx, w, h, metrics));
+    this.drawCanvas(this.canvasOptical, (ctx, w, h) => this.drawOpticalPlot(ctx, w, h, metrics));
+    this.drawCanvas(this.canvasCurv, (ctx, w, h) => this.drawCurvaturePlot(ctx, w, h, metrics));
+    this.updateLiveEquations(metrics);
+  }
+
+  /** Fast hover repaint: redraws only the 3 radial plots without touching Penrose or KaTeX DOM. */
+  private renderPlotsOnly(metrics: ObservatoryMetrics): void {
+    this.computeRadialAxis(metrics);
+    this.drawCanvas(this.canvasLapse, (ctx, w, h) => this.drawLapsePlot(ctx, w, h, metrics));
+    this.drawCanvas(this.canvasOptical, (ctx, w, h) => this.drawOpticalPlot(ctx, w, h, metrics));
+    this.drawCanvas(this.canvasCurv, (ctx, w, h) => this.drawCurvaturePlot(ctx, w, h, metrics));
+  }
+
+  private computeRadialAxis(metrics: ObservatoryMetrics): void {
     this.uMinAxis = 0.55;
     this.uMaxAxis =
       metrics.chi < 0.05
@@ -97,12 +154,6 @@ export class MathPenroseView {
         : metrics.chi < 1.0
           ? Math.max(3.6, Math.min(12.0, metrics.horizons.uCosmo * 1.24))
           : 4.5;
-
-    this.drawCanvas(this.canvasPenrose, (ctx, w, h) => this.drawPenroseDiagram(ctx, w, h, metrics));
-    this.drawCanvas(this.canvasLapse, (ctx, w, h) => this.drawLapsePlot(ctx, w, h, metrics));
-    this.drawCanvas(this.canvasOptical, (ctx, w, h) => this.drawOpticalPlot(ctx, w, h, metrics));
-    this.drawCanvas(this.canvasCurv, (ctx, w, h) => this.drawCurvaturePlot(ctx, w, h, metrics));
-    this.renderLiveEquations(metrics);
   }
 
   private drawCanvas(
@@ -129,6 +180,37 @@ export class MathPenroseView {
     ctx.restore();
   }
 
+  private toTypoMinus(text: string): string {
+    return text.replace(/-/g, '−');
+  }
+
+  private formatSigned(val: number, fixedDigits = 3): string {
+    if (!Number.isFinite(val)) return val < 0 ? '−∞' : '∞';
+    if (val === 0) return '0';
+    const raw = Math.abs(val) < 1e-3 ? formatSci(val, 1) : val.toFixed(fixedDigits);
+    return this.toTypoMinus(raw);
+  }
+
+  private formatCompactRadius(u: number): string {
+    if (!Number.isFinite(u)) return '∞';
+    if (u >= 1000) return formatSci(u, 1);
+    if (u >= 100) return u.toFixed(0);
+    return u.toFixed(2);
+  }
+
+  private niceOpticalAxis(rawMax: number): { yMax: number; yStep: number } {
+    const steps = [2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
+    for (const step of steps) {
+      if (Math.ceil(rawMax / step) <= 5) {
+        return { yMax: Math.ceil(rawMax / step) * step, yStep: step };
+      }
+    }
+    const mag = Math.pow(10, Math.floor(Math.log10(Math.max(1, rawMax / 4))));
+    const norm = rawMax / (4 * mag);
+    const step = norm <= 1 ? mag : norm <= 2 ? 2 * mag : 5 * mag;
+    return { yMax: Math.ceil(rawMax / step) * step, yStep: step };
+  }
+
   /** Draw a high-legibility dark plate behind interior canvas labels so curves never slice through text. */
   private drawLabelPlate(
     ctx: CanvasRenderingContext2D,
@@ -139,7 +221,7 @@ export class MathPenroseView {
     align: CanvasTextAlign = 'center',
   ): void {
     ctx.save();
-    ctx.font = '10px "Geist Mono", ui-monospace, monospace';
+    ctx.font = `10px ${MONO_FONT}`;
     const m = ctx.measureText(text);
     const padX = 5;
     const boxW = m.width + padX * 2;
@@ -148,11 +230,79 @@ export class MathPenroseView {
     if (align === 'left') bx = x - padX;
     else if (align === 'right') bx = x - boxW + padX;
 
-    ctx.fillStyle = 'rgba(9, 9, 11, 0.86)';
+    ctx.fillStyle = 'rgba(9, 9, 11, 0.88)';
     ctx.fillRect(bx, y - 10, boxW, boxH);
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  /** Multi-color swatch legend plate (colored line/dot segment + crisp neutral label per series). */
+  private drawLegendPlate(
+    ctx: CanvasRenderingContext2D,
+    items: LegendSwatchItem[],
+    x: number,
+    y: number,
+    align: 'left' | 'center' | 'right' = 'right',
+  ): void {
+    if (items.length === 0) return;
+    ctx.save();
+    ctx.font = `9.5px ${MONO_FONT}`;
+
+    const padX = 6;
+    const itemGap = 10;
+    const labelGap = 4;
+    const widths = items.map((item) => {
+      const swatchW = item.kind === 'dot' ? 6 : 12;
+      return swatchW + labelGap + ctx.measureText(item.label).width;
+    });
+    const contentW = widths.reduce((acc, cw) => acc + cw, 0) + itemGap * (items.length - 1);
+    const boxW = contentW + padX * 2;
+    const boxH = 16;
+
+    let bx = x - boxW;
+    if (align === 'center') bx = x - boxW * 0.5;
+    else if (align === 'left') bx = x;
+
+    const by = y - 11;
+    ctx.fillStyle = 'rgba(9, 9, 11, 0.90)';
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.strokeStyle = 'rgba(31, 31, 35, 0.95)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
+
+    let curX = bx + padX;
+    const midY = by + boxH * 0.5;
+    ctx.textAlign = 'left';
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]!;
+      if (item.kind === 'dot') {
+        ctx.beginPath();
+        ctx.arc(curX + 3, midY, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = item.color;
+        ctx.fill();
+        curX += 6 + labelGap;
+      } else {
+        ctx.save();
+        if (item.kind === 'dashed') ctx.setLineDash([3.5, 2]);
+        else if (item.kind === 'dotted') ctx.setLineDash([1.5, 2.2]);
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(curX, midY);
+        ctx.lineTo(curX + 12, midY);
+        ctx.stroke();
+        ctx.restore();
+        curX += 12 + labelGap;
+      }
+
+      ctx.fillStyle = '#b4b4be';
+      ctx.fillText(item.label, curX, y);
+      curX += ctx.measureText(item.label).width + itemGap;
+    }
+
     ctx.restore();
   }
 
@@ -163,27 +313,25 @@ export class MathPenroseView {
     m: ObservatoryMetrics,
   ): void {
     const chi = m.chi;
-    const isSdS = chi >= 0.002 && chi < 0.994;
-    const isSchwarz = chi < 0.002;
+    const isSdS = chi >= 1e-4 && chi < 0.99999;
 
     const qPi = Math.PI * 0.25;
     const hPi = Math.PI * 0.5;
     const tqPi = Math.PI * 0.75;
 
-    // Dynamically center Schwarzschild domain [-pi/4, +pi/2] vs full SdS/Nariai/KS domain [-pi/4, 3pi/4]
     const xDomainMin = -qPi;
-    const xDomainMax = isSchwarz ? hPi : tqPi;
+    const xDomainMax = tqPi;
     const xDomainSpan = xDomainMax - xDomainMin;
     const xDomainCenter = 0.5 * (xDomainMin + xDomainMax);
 
     const padX = 28;
     const padY = 34;
     const availW = Math.max(40, w - padX * 2);
-    const availH = Math.max(40, h - padY * 2 - 10);
-    // Strict isotropic scale so ALL radial null rays & horizons remain EXACTLY +-45 deg!
+    const availH = Math.max(40, h - padY * 2 - 12);
+    // Strict isotropic scale so ALL radial null rays & horizons remain EXACTLY ±45°
     const unitScale = Math.min(availW / xDomainSpan, availH / (Math.PI * 0.5));
     const cx = w * 0.5;
-    const cy = h * 0.49;
+    const cy = h * 0.48;
 
     const toPx = (X: number, T: number): [number, number] => [
       cx + (X - xDomainCenter) * unitScale,
@@ -232,7 +380,7 @@ export class MathPenroseView {
 
     if (chi > 1.002) {
       // === REGIME 4: SUPER-CRITICAL KANTOWSKI-SACHS (f < 0 everywhere, ZERO horizons) ===
-      this.metaPenrose.textContent = `KANTOWSKI–SACHS · χ = ${chi.toFixed(3)} · ZERO HORIZONS`;
+      this.metaPenrose.textContent = `KANTOWSKI–SACHS · χ = ${chi.toFixed(3)}`;
 
       const [lx, ty] = toPx(-qPi, qPi);
       const [rx, by] = toPx(tqPi, -qPi);
@@ -259,12 +407,23 @@ export class MathPenroseView {
       this.drawLabelPlate(ctx, 'ℐ⁺ (SPACELIKE FUTURE INFINITY, u → ∞)', topMidX, topMidY - 8, '#6e9ecf');
       this.drawLabelPlate(ctx, 'r = 0 (GLOBAL SPACELIKE SINGULARITY)', botMidX, botMidY + 15, '#e5534b');
       this.drawLabelPlate(ctx, 'NO HORIZONS · ALL LIGHT CONES POINT +u', topMidX, cy + 3, '#ededed');
+      this.drawLegendPlate(
+        ctx,
+        [
+          { label: 'r = 0', color: '#e5534b', kind: 'solid' },
+          { label: 'ℐ⁺', color: '#6e9ecf', kind: 'solid' },
+          { label: '±45° null', color: '#f4f4f5', kind: 'dashed' },
+        ],
+        w * 0.5,
+        h - 6,
+        'center',
+      );
       return;
     }
 
-    if (chi >= 0.994) {
-      // === REGIME 3: EXACT NARIAI dS_2 x S^2 ===
-      this.metaPenrose.textContent = 'NARIAI LIMIT (dS₂ × S²) · L_prop = (3π/2) r_s';
+    if (chi >= 0.99999) {
+      // === REGIME 3: EXACT NARIAI LIMIT chi = 1 (dS_2 x S^2, Ginsparg-Perry rescaling) ===
+      this.metaPenrose.textContent = 'NARIAI (dS₂ × S²) · L_prop = (3π/2) r_s';
 
       const [lx, ty] = toPx(-qPi, qPi);
       const [rx, by] = toPx(tqPi, -qPi);
@@ -284,13 +443,23 @@ export class MathPenroseView {
       this.drawLabelPlate(ctx, 'ℐ⁺ (SPACELIKE dS₂ INFINITY)', tx, ty2 - 8, '#6e9ecf');
       this.drawLabelPlate(ctx, 'ℐ⁻ (SPACELIKE dS₂ INFINITY)', bx, by2 + 15, '#6e9ecf');
       this.drawLabelPlate(ctx, 'r_BH = r_ph = r_c = 1.50 r_s · T_N = 4/3 T_H', tx, cy + 3, '#d4a24c');
+      this.drawLegendPlate(
+        ctx,
+        [
+          { label: 'dS₂ horizons', color: '#d4a24c', kind: 'solid' },
+          { label: 'ℐ± infinity', color: '#6e9ecf', kind: 'solid' },
+        ],
+        w * 0.5,
+        h - 6,
+        'center',
+      );
       return;
     }
 
-    // === REGIME 1 (Schwarzschild) & REGIME 2 (SdS 3-Block Extension) ===
+    // === REGIME 1 (Schwarzschild) & REGIME 2 (SdS 3-Block Extension across all 0 < chi < 1) ===
     this.metaPenrose.textContent = isSdS
-      ? `SdS · u_BH = ${m.horizons.uBH.toFixed(2)} · u_c = ${m.horizons.uCosmo.toFixed(2)}`
-      : 'SCHWARZSCHILD · χ = 0.000 · ASYMPTOTICALLY FLAT';
+      ? `r_BH = ${m.horizons.uBH.toFixed(2)} · r_c = ${this.formatCompactRadius(m.horizons.uCosmo)} r_s`
+      : 'r_BH = 1.00 · r_c = ∞';
 
     const [p0x, p0y] = toPx(0, 0);
     const [p1x, p1y] = toPx(qPi, qPi);
@@ -326,9 +495,43 @@ export class MathPenroseView {
       ctx.fill();
     }
 
-    // Exact constant-u curves in Region I
-    const kBH = chi === 0 ? 0.5 : 0.5 * (1 / (m.horizons.uBH * m.horizons.uBH) - (8 / 27) * chi * chi * m.horizons.uBH);
-    const tMax = 6.0 / Math.max(kBH, 0.02);
+    // Per-curve tMaxCurve with 64 sinh-distributed samples so EVERY static worldline reaches i- to i+
+    const kBH =
+      chi === 0
+        ? 0.5
+        : 0.5 * (1 / (m.horizons.uBH * m.horizons.uBH) - (8 / 27) * chi * chi * m.horizons.uBH);
+    const safeKBH = Math.max(kBH, 1e-5);
+    const rStarPh = canonicalTortoise(PHOTON_SPHERE_U, chi);
+    const sinhAlpha = 2.6;
+    const sinhDenom = Math.sinh(sinhAlpha);
+
+    const drawStaticWorldline = (
+      uVal: number,
+      stroke: string,
+      lineWidth: number,
+      dash: number[] = [],
+    ): void => {
+      const rStarCentered = canonicalTortoise(uVal, chi) - rStarPh;
+      const tMaxCurve = (6.8 + Math.abs(kBH * rStarCentered)) / safeKBH;
+      const samples = 64;
+
+      ctx.save();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      if (dash.length > 0) ctx.setLineDash(dash);
+      ctx.beginPath();
+      for (let k = 0; k <= samples; k++) {
+        const s = (k / samples) * 2 - 1;
+        const tVal = tMaxCurve * (Math.sinh(sinhAlpha * s) / sinhDenom);
+        const pt = penroseStaticPatchPoint(uVal, tVal, chi);
+        const [px, py] = toPx(pt.x, pt.t);
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
     const uSpan = isSdS ? m.horizons.uCosmo - m.horizons.uBH : 10;
     const sampleUs = isSdS
       ? [
@@ -341,42 +544,25 @@ export class MathPenroseView {
 
     for (const uVal of sampleUs) {
       const isPh = Math.abs(uVal - PHOTON_SPHERE_U) < 1e-4;
-      ctx.save();
-      ctx.strokeStyle = isPh ? 'rgba(212, 162, 76, 0.72)' : 'rgba(161, 161, 170, 0.18)';
-      ctx.lineWidth = isPh ? 1.25 : 1;
-      if (isPh) ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      for (let k = 0; k <= 40; k++) {
-        const tVal = -tMax + (k / 40) * (2 * tMax);
-        const pt = penroseStaticPatchPoint(uVal, tVal, chi);
-        const [px, py] = toPx(pt.x, pt.t);
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-      ctx.restore();
+      drawStaticWorldline(
+        uVal,
+        isPh ? 'rgba(212, 162, 76, 0.78)' : 'rgba(161, 161, 170, 0.20)',
+        isPh ? 1.25 : 1,
+        isPh ? [4, 3] : [],
+      );
     }
 
-    // Live observer worldline u = uObs + local +-45 deg future light cone
+    // Live observer worldline u = uObs (full i- to i+) + local ±45° future light cone
     if (m.uObs > m.horizons.uBH + 1e-4 && m.uObs < (isSdS ? m.horizons.uCosmo - 1e-4 : 1e5)) {
-      ctx.save();
-      ctx.strokeStyle = '#f4f4f5';
-      ctx.lineWidth = 1.45;
-      ctx.beginPath();
-      for (let k = 0; k <= 44; k++) {
-        const tVal = -tMax + (k / 44) * (2 * tMax);
-        const pt = penroseStaticPatchPoint(m.uObs, tVal, chi);
-        const [px, py] = toPx(pt.x, pt.t);
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-      ctx.restore();
+      drawStaticWorldline(m.uObs, '#f4f4f5', 1.5);
 
       const obs0 = penroseStaticPatchPoint(m.uObs, 0, chi);
-      const coneSize = 0.095;
-      drawLine(obs0.x, obs0.t, obs0.x - coneSize, obs0.t + coneSize, '#d4a24c', 1.25);
-      drawLine(obs0.x, obs0.t, obs0.x + coneSize, obs0.t + coneSize, '#d4a24c', 1.25);
+      const marginToHorizons = Math.min(obs0.x, hPi - obs0.x);
+      const coneSize = Math.min(0.095, Math.max(0.0, marginToHorizons * 0.42));
+      if (coneSize > 0.012) {
+        drawLine(obs0.x, obs0.t, obs0.x - coneSize, obs0.t + coneSize, '#d4a24c', 1.25);
+        drawLine(obs0.x, obs0.t, obs0.x + coneSize, obs0.t + coneSize, '#d4a24c', 1.25);
+      }
       const [ox, oy] = toPx(obs0.x, obs0.t);
       ctx.beginPath();
       ctx.arc(ox, oy, 3.0, 0, Math.PI * 2);
@@ -385,13 +571,20 @@ export class MathPenroseView {
     }
 
     // Region II constant-u curves
+    const rStarZero = chi === 0 ? 0 : canonicalTortoise(0, chi);
     for (const frac of [0.38, 0.72]) {
       const uInt = m.horizons.uBH * frac;
+      const deltaRStar =
+        chi === 0
+          ? uInt + Math.log(Math.max(1 - uInt, 1e-12))
+          : canonicalTortoise(uInt, chi) - rStarZero;
+      const tMaxInt = (6.8 + Math.abs(kBH * deltaRStar)) / safeKBH;
       ctx.beginPath();
       ctx.strokeStyle = 'rgba(229, 83, 75, 0.24)';
       ctx.lineWidth = 1;
-      for (let k = 0; k <= 36; k++) {
-        const tVal = -tMax + (k / 36) * (2 * tMax);
+      for (let k = 0; k <= 48; k++) {
+        const s = (k / 48) * 2 - 1;
+        const tVal = tMaxInt * (Math.sinh(sinhAlpha * s) / sinhDenom);
         const pt = penroseInteriorPoint(uInt, tVal, chi);
         const [px, py] = toPx(pt.x, pt.t);
         if (k === 0) ctx.moveTo(px, py);
@@ -402,13 +595,20 @@ export class MathPenroseView {
 
     // Region III constant-u curves
     if (isSdS) {
+      const kCosmo = Math.abs(
+        0.5 * (1 / (m.horizons.uCosmo * m.horizons.uCosmo) - (8 / 27) * chi * chi * m.horizons.uCosmo),
+      );
+      const safeKCosmo = Math.max(kCosmo, 1e-5);
       for (const mult of [1.28, 2.1]) {
         const uExt = m.horizons.uCosmo * mult;
+        const rStarExt = canonicalTortoise(uExt, chi);
+        const tMaxCosmo = (6.8 + Math.abs(kCosmo * rStarExt)) / safeKCosmo;
         ctx.beginPath();
         ctx.strokeStyle = 'rgba(110, 158, 207, 0.26)';
         ctx.lineWidth = 1;
-        for (let k = 0; k <= 36; k++) {
-          const tVal = -tMax + (k / 36) * (2 * tMax);
+        for (let k = 0; k <= 48; k++) {
+          const s = (k / 48) * 2 - 1;
+          const tVal = tMaxCosmo * (Math.sinh(sinhAlpha * s) / sinhDenom);
           const pt = penroseCosmoExteriorPoint(uExt, tVal, chi);
           const [px, py] = toPx(pt.x, pt.t);
           if (k === 0) ctx.moveTo(px, py);
@@ -418,7 +618,7 @@ export class MathPenroseView {
       }
     }
 
-    // Exact +-45 deg horizons & conformal boundaries
+    // Exact ±45° horizons & conformal boundaries
     drawJaggedSingularity(-qPi, qPi, qPi);
     drawLine(-qPi, qPi, 0, 0, '#e5534b', 1.35);
     drawLine(0, 0, qPi, qPi, '#e5534b', 1.7);
@@ -434,7 +634,7 @@ export class MathPenroseView {
       drawLine(qPi, -qPi, hPi, 0, '#a1a1aa', 1.5);
     }
 
-    // Crisp plated labels strictly clear of curves and observer dot
+    // Plated diagram annotations strictly clear of curves and observer dot
     const [bhTopX, bhTopY] = toPx(0, qPi);
     this.drawLabelPlate(ctx, 'r = 0 (II · BH)', bhTopX, bhTopY - 8, '#e5534b');
 
@@ -450,17 +650,37 @@ export class MathPenroseView {
       const [cEdgeX, cEdgeY] = toPx(qPi * 1.52, qPi * 0.52);
       this.drawLabelPlate(ctx, 'H_c⁺', cEdgeX + 18, cEdgeY, '#6e9ecf', 'left');
     } else {
-      const [scX, scY] = toPx(qPi * 1.55, qPi * 0.55);
-      this.drawLabelPlate(ctx, 'ℐ⁺', scX + 10, scY, '#a1a1aa', 'left');
+      const [scPlusX, scPlusY] = toPx(qPi * 1.54, qPi * 0.54);
+      const [scMinusX, scMinusY] = toPx(qPi * 1.54, -qPi * 0.54);
+      this.drawLabelPlate(ctx, 'ℐ⁺', scPlusX + 10, scPlusY, '#a1a1aa', 'left');
       this.drawLabelPlate(ctx, 'i⁰', p2x + 12, p2y + 3, '#a1a1aa', 'left');
+      this.drawLabelPlate(ctx, 'ℐ⁻', scMinusX + 10, scMinusY + 6, '#a1a1aa', 'left');
+
+      // Place Λ = 0 (r_c = ∞) cleanly to the right of Region I & i⁰, safely clear of ℐ⁺
+      const noteX = p2x + Math.max(38, 0.28 * unitScale);
+      if (noteX + 96 <= w - 8) {
+        this.drawLabelPlate(ctx, 'Λ = 0 (r_c = ∞)', noteX, p2y - 5, '#82828e', 'left');
+        this.drawLabelPlate(ctx, 'No Region III', noteX, p2y + 11, '#686875', 'left');
+      } else {
+        this.drawLabelPlate(ctx, 'Λ = 0 (r_c = ∞)', w - 10, p2y - 18, '#82828e', 'right');
+      }
     }
 
-    // Quiet bottom micro-legend
-    ctx.font = '9.5px "Geist Mono", ui-monospace, monospace';
-    ctx.fillStyle = '#63636e';
-    ctx.textAlign = 'center';
-    ctx.fillText('● u_obs   --- u = 1.50   ±45° null geodesics', w * 0.5, h - 7);
-    ctx.textAlign = 'left';
+    // Multi-color bottom swatch legend
+    const penroseLegend: LegendSwatchItem[] = isSdS
+      ? [
+          { label: 'u_obs', color: '#f4f4f5', kind: 'dot' },
+          { label: 'u = 1.50', color: '#d4a24c', kind: 'dashed' },
+          { label: 'H_BH', color: '#e5534b', kind: 'solid' },
+          { label: 'H_c', color: '#6e9ecf', kind: 'solid' },
+        ]
+      : [
+          { label: 'u_obs', color: '#f4f4f5', kind: 'dot' },
+          { label: 'u = 1.50', color: '#d4a24c', kind: 'dashed' },
+          { label: 'H_BH', color: '#e5534b', kind: 'solid' },
+          { label: 'ℐ± (±45°)', color: '#a1a1aa', kind: 'solid' },
+        ];
+    this.drawLegendPlate(ctx, penroseLegend, w * 0.5, h - 6, 'center');
   }
 
   private drawLapsePlot(
@@ -469,7 +689,7 @@ export class MathPenroseView {
     h: number,
     m: ObservatoryMetrics,
   ): void {
-    this.metaLapse.textContent = `f_max = ${m.fMax.toFixed(3)} · u_obs = ${m.uObs.toFixed(2)}`;
+    this.metaLapse.textContent = `f_max = ${this.formatSigned(m.fMax, 3)} · u_obs = ${m.uObs.toFixed(2)}`;
     const padL = 44;
     const padR = 16;
     const padT = 18;
@@ -567,19 +787,29 @@ export class MathPenroseView {
     ctx.restore();
 
     // Crisp axes & ticks
-    ctx.font = '9.5px "Geist Mono", ui-monospace, monospace';
-    ctx.fillStyle = '#63636e';
+    ctx.font = `9.5px ${MONO_FONT}`;
+    ctx.fillStyle = '#82828e';
     ctx.textAlign = 'right';
     ctx.fillText('1.0', padL - 6, mapY(1.0) + 3);
     ctx.fillText('0.5', padL - 6, mapY(0.5) + 3);
     ctx.fillText('0.0', padL - 6, zeroY + 3);
-    ctx.fillText('-0.25', padL - 6, mapY(-0.25) + 3);
+    ctx.fillText('−0.25', padL - 6, mapY(-0.25) + 3);
     ctx.textAlign = 'left';
 
     this.drawXAxisTicks(ctx, padL, w - padR, h - 7);
 
-    // Top-right legend + bottom-right trapped label (strictly clear of plunging f(u) at u < 1!)
-    this.drawLabelPlate(ctx, '— f(u)   -- √f(u)', w - padR - 4, padT + 11, '#a1a1aa', 'right');
+    // Top-right multi-color swatch legend + bottom-right trapped label
+    this.drawLegendPlate(
+      ctx,
+      [
+        { label: 'f(u)', color: '#f4f4f5', kind: 'solid' },
+        { label: '√f(u)', color: '#6e9ecf', kind: 'dashed' },
+        { label: '1.5 r_s', color: '#d4a24c', kind: 'dashed' },
+      ],
+      w - padR - 2,
+      padT + 11,
+      'right',
+    );
     this.drawLabelPlate(ctx, 'f < 0 TRAPPED', w - padR - 4, padT + plotH - 5, '#e5534b', 'right');
 
     // Live hover readout
@@ -588,7 +818,7 @@ export class MathPenroseView {
       const sf = fh >= 0 ? Math.sqrt(fh).toFixed(3) : '—';
       this.drawLabelPlate(
         ctx,
-        `u=${this.hoverU.toFixed(2)} · f=${fh.toFixed(3)} · √f=${sf}`,
+        `u=${this.hoverU.toFixed(2)} · f=${this.formatSigned(fh, 3)} · √f=${sf}`,
         padL + 6,
         padT + 11,
         '#ededed',
@@ -604,7 +834,7 @@ export class MathPenroseView {
     m: ObservatoryMetrics,
   ): void {
     this.metaOptical.textContent = Number.isFinite(m.bCritRs)
-      ? `b_crit = ${m.bCritRs.toFixed(3)} r_s AT u = 1.50`
+      ? `b_crit = ${m.bCritRs >= 100 ? m.bCritRs.toFixed(1) : m.bCritRs.toFixed(3)} r_s AT u = 1.50`
       : 'R_opt → ∞ EVERYWHERE (χ ≥ 1)';
 
     const padL = 44;
@@ -614,7 +844,7 @@ export class MathPenroseView {
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
     const bRef = Number.isFinite(m.bCritRs) ? m.bCritRs : 12;
-    const yMax = Math.max(10, Math.min(48, Math.ceil((bRef * 3.2) / 5) * 5));
+    const { yMax, yStep } = this.niceOpticalAxis(Math.max(10, bRef * 2.6));
 
     const mapX = (u: number): number => padL + ((u - this.uMinAxis) / (this.uMaxAxis - this.uMinAxis)) * plotW;
     const mapY = (y: number): number => padT + plotH - (y / yMax) * plotH;
@@ -622,7 +852,6 @@ export class MathPenroseView {
     // Horizontal gridlines & numeric y-ticks
     ctx.strokeStyle = '#18181b';
     ctx.lineWidth = 1;
-    const yStep = yMax <= 15 ? 5 : yMax <= 30 ? 10 : 15;
     for (let yv = yStep; yv <= yMax; yv += yStep) {
       const gy = mapY(yv);
       ctx.beginPath();
@@ -631,7 +860,7 @@ export class MathPenroseView {
       ctx.stroke();
     }
 
-    // Clipped plot region (clean asymptote exits with zero flat-top clamping!)
+    // Clipped plot region
     ctx.save();
     ctx.beginPath();
     ctx.rect(padL, padT, plotW, plotH);
@@ -640,7 +869,7 @@ export class MathPenroseView {
     // Euclidean R = r dotted reference
     ctx.save();
     ctx.setLineDash([2, 3]);
-    ctx.strokeStyle = '#2e2e36';
+    ctx.strokeStyle = '#3f3f46';
     ctx.beginPath();
     ctx.moveTo(mapX(this.uMinAxis), mapY(this.uMinAxis));
     ctx.lineTo(mapX(this.uMaxAxis), mapY(this.uMaxAxis));
@@ -659,7 +888,7 @@ export class MathPenroseView {
         const yB = mapY(m.bCritRs);
         ctx.save();
         ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = 'rgba(212, 162, 76, 0.45)';
+        ctx.strokeStyle = 'rgba(212, 162, 76, 0.48)';
         ctx.beginPath();
         ctx.moveTo(padL, yB);
         ctx.lineTo(w - padR, yB);
@@ -667,25 +896,37 @@ export class MathPenroseView {
         ctx.restore();
       }
 
-      ctx.beginPath();
-      ctx.strokeStyle = '#d4a24c';
-      ctx.lineWidth = 1.75;
-      let started = false;
-      for (let i = 0; i <= 220; i++) {
-        const u = this.uMinAxis + (i / 220) * (this.uMaxAxis - this.uMinAxis);
-        const rOpt = opticalRadius(u, m.chi);
-        if (Number.isFinite(rOpt) && rOpt <= yMax * 3.0) {
-          const px = mapX(u);
-          const py = mapY(rOpt);
-          if (!started) {
-            ctx.moveTo(px, py);
-            started = true;
-          } else ctx.lineTo(px, py);
-        } else {
-          started = false;
+      // Cosine-clustered sampling inside (uBH, min(uCosmo, uMaxAxis)) so even narrow 0.9999 trough is silky-smooth
+      const uStart = Math.max(this.uMinAxis, m.horizons.uBH);
+      const uEnd = Math.min(this.uMaxAxis, m.horizons.uCosmo);
+      if (uEnd > uStart + 1e-9) {
+        const uMid = 0.5 * (uStart + uEnd);
+        const uHalf = 0.5 * (uEnd - uStart);
+        const samples = 220;
+
+        ctx.beginPath();
+        ctx.strokeStyle = '#d4a24c';
+        ctx.lineWidth = 1.75;
+        let started = false;
+        for (let i = 0; i <= samples; i++) {
+          const theta = (0.0005 + (i / samples) * 0.999) * Math.PI;
+          const u = uMid - uHalf * Math.cos(theta);
+          const rOpt = opticalRadius(u, m.chi);
+          if (Number.isFinite(rOpt) && rOpt <= yMax * 4.0) {
+            const px = mapX(u);
+            const py = mapY(rOpt);
+            if (!started) {
+              ctx.moveTo(px, py);
+              started = true;
+            } else {
+              ctx.lineTo(px, py);
+            }
+          } else {
+            started = false;
+          }
         }
+        ctx.stroke();
       }
-      ctx.stroke();
 
       if (m.bCritRs < yMax) {
         ctx.beginPath();
@@ -710,8 +951,8 @@ export class MathPenroseView {
       );
     }
 
-    ctx.font = '9.5px "Geist Mono", ui-monospace, monospace';
-    ctx.fillStyle = '#63636e';
+    ctx.font = `9.5px ${MONO_FONT}`;
+    ctx.fillStyle = '#82828e';
     ctx.textAlign = 'right';
     ctx.fillText('0', padL - 6, padT + plotH + 3);
     for (let yv = yStep; yv <= yMax; yv += yStep) {
@@ -720,11 +961,21 @@ export class MathPenroseView {
     ctx.textAlign = 'left';
 
     this.drawXAxisTicks(ctx, padL, w - padR, h - 7);
-    this.drawLabelPlate(ctx, '— R_opt   -- b_crit   ·· R=r', w - padR - 4, padT + 11, '#d4a24c', 'right');
+    this.drawLegendPlate(
+      ctx,
+      [
+        { label: 'R_opt', color: '#d4a24c', kind: 'solid' },
+        { label: 'b_crit', color: 'rgba(212, 162, 76, 0.78)', kind: 'dashed' },
+        { label: 'R = r', color: '#71717a', kind: 'dotted' },
+      ],
+      w - padR - 2,
+      padT + 11,
+      'right',
+    );
 
     if (this.hoverU >= this.uMinAxis && this.hoverU <= this.uMaxAxis) {
       const ro = m.chi < 1 ? opticalRadius(this.hoverU, m.chi) : Infinity;
-      const roStr = Number.isFinite(ro) ? `${ro.toFixed(2)} r_s` : '∞';
+      const roStr = Number.isFinite(ro) ? `${ro >= 100 ? ro.toFixed(1) : ro.toFixed(2)} r_s` : '∞';
       this.drawLabelPlate(ctx, `u=${this.hoverU.toFixed(2)} · R_opt=${roStr}`, padL + 6, padT + 11, '#ededed', 'left');
     }
   }
@@ -738,8 +989,8 @@ export class MathPenroseView {
     const inv = evaluateCurvatureInvariants(m.uObs, m.chi);
     const kOptPh = evaluateCurvatureInvariants(PHOTON_SPHERE_U, m.chi).opticalGaussianK;
     this.metaCurv.textContent = Number.isFinite(inv.weylRicciCrossoverU)
-      ? `u_WR = ${inv.weylRicciCrossoverU.toFixed(2)} r_s · K_opt(1.5) = ${kOptPh.toFixed(3)}`
-      : `WEYL 12/u⁶ · K_opt(1.5) = -0.148`;
+      ? `u_WR = ${inv.weylRicciCrossoverU.toFixed(2)} r_s · K_opt(1.5) = ${this.formatSigned(kOptPh, 3)}`
+      : 'WEYL 12/u⁶ · K_opt(1.5) = −0.148';
 
     const padL = 44;
     const padR = 16;
@@ -756,10 +1007,17 @@ export class MathPenroseView {
       return padT + plotH - ((lv - logMin) / (logMax - logMin)) * plotH;
     };
 
+    // Identical exponents [-3, -1, 1] for both horizontal gridlines AND y-axis tick labels
+    const yTicks: Array<{ exp: number; label: string }> = [
+      { exp: -3, label: '10⁻³' },
+      { exp: -1, label: '10⁻¹' },
+      { exp: 1, label: '10¹' },
+    ];
+
     ctx.strokeStyle = '#18181b';
     ctx.lineWidth = 1;
-    for (const exp of [-3, -1, 1]) {
-      const gy = mapY(Math.pow(10, exp));
+    for (const tick of yTicks) {
+      const gy = mapY(Math.pow(10, tick.exp));
       ctx.beginPath();
       ctx.moveTo(padL, gy);
       ctx.lineTo(w - padR, gy);
@@ -810,24 +1068,32 @@ export class MathPenroseView {
     }
     ctx.restore();
 
-    ctx.font = '9.5px "Geist Mono", ui-monospace, monospace';
-    ctx.fillStyle = '#63636e';
+    ctx.font = `9.5px ${MONO_FONT}`;
+    ctx.fillStyle = '#82828e';
     ctx.textAlign = 'right';
-    ctx.fillText('10²', padL - 6, mapY(100) + 3);
-    ctx.fillText('10⁻¹', padL - 6, mapY(0.1) + 3);
-    ctx.fillText('10⁻³', padL - 6, mapY(1e-3) + 3);
+    for (const tick of yTicks) {
+      ctx.fillText(tick.label, padL - 6, mapY(Math.pow(10, tick.exp)) + 3);
+    }
     ctx.textAlign = 'left';
 
     this.drawXAxisTicks(ctx, padL, w - padR, h - 5);
 
-    // Top-right legend (strictly clear of the steep Weyl curve at top-left!)
-    this.drawLabelPlate(ctx, '— WEYL 12/u⁶   — RICCI (128/243)χ⁴', w - padR - 4, padT + 10, '#a1a1aa', 'right');
+    this.drawLegendPlate(
+      ctx,
+      [
+        { label: 'Weyl 12/u⁶', color: '#e5534b', kind: 'solid' },
+        { label: 'Ricci (128/243)χ⁴', color: '#6e9ecf', kind: 'solid' },
+      ],
+      w - padR - 2,
+      padT + 10,
+      'right',
+    );
 
     if (this.hoverU >= this.uMinAxis && this.hoverU <= this.uMaxAxis) {
       const hInv = evaluateCurvatureInvariants(this.hoverU, m.chi);
       this.drawLabelPlate(
         ctx,
-        `u=${this.hoverU.toFixed(2)} · C²=${formatSci(hInv.weyl, 1)} · R²=${formatSci(hInv.ricci, 1)}`,
+        `u=${this.hoverU.toFixed(2)} · C²=${this.toTypoMinus(formatSci(hInv.weyl, 1))} · K_Ric=${this.toTypoMinus(formatSci(hInv.ricci, 1))}`,
         padL + 6,
         padT + plotH - 5,
         '#ededed',
@@ -838,8 +1104,8 @@ export class MathPenroseView {
 
   private drawXAxisTicks(ctx: CanvasRenderingContext2D, x0: number, x1: number, yText: number): void {
     ctx.save();
-    ctx.font = '9.5px "Geist Mono", ui-monospace, monospace';
-    ctx.fillStyle = '#63636e';
+    ctx.font = `9.5px ${MONO_FONT}`;
+    ctx.fillStyle = '#82828e';
     const span = this.uMaxAxis - this.uMinAxis;
     const step = span <= 4.5 ? 1 : span <= 9 ? 2 : 3;
     const first = Math.ceil(this.uMinAxis);
@@ -847,50 +1113,185 @@ export class MathPenroseView {
     ctx.textAlign = 'center';
     for (let u = first; u <= this.uMaxAxis - 0.3; u += step) {
       const px = x0 + ((u - this.uMinAxis) / span) * (x1 - x0);
+      if (px < x0 + 6 || px > x1 - 54) continue;
       ctx.fillText(String(u), px, yText);
     }
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#52525b';
+    ctx.fillStyle = '#686875';
     ctx.fillText('r / r_s', x1, yText);
     ctx.restore();
   }
 
-  private renderLiveEquations(m: ObservatoryMetrics): void {
+  private updateLiveEquations(m: ObservatoryMetrics): void {
+    const key = `${m.chi.toFixed(6)}:${m.uObs.toFixed(4)}`;
+    if (key === this.lastEqKey || this.eqValEls.length < 4) return;
+    this.lastEqKey = key;
+
     const inv = evaluateCurvatureInvariants(m.uObs, m.chi);
     const invPh = evaluateCurvatureInvariants(PHOTON_SPHERE_U, m.chi);
-    const tex = (s: string): string =>
-      katex.renderToString(s, { displayMode: false, throwOnError: false, strict: 'ignore' });
 
-    // 4 exact core equations fitting cleanly without scrollbars on 900px-1080p displays
-    const rows = [
-      {
-        eq: tex('f(u;\\chi) = 1 - u^{-1} - \\tfrac{4}{27}\\chi^2 u^2'),
-        val: `f_max = <strong>${m.fMax.toFixed(4)}</strong>`,
-      },
-      {
-        eq: tex('\\tilde{b}_{\\text{crit}} = \\tfrac{3\\sqrt{3}}{2\\sqrt{1-\\chi^2}}'),
-        val: `b_crit = <strong>${Number.isFinite(m.bCritRs) ? `${m.bCritRs.toFixed(3)} r_s` : '∞'}</strong>`,
-      },
-      {
-        eq: tex('\\tilde{K}_{\\text{opt}}(1.5) = -\\tfrac{4}{27}(1 - \\chi^2)'),
-        val: `K_opt = <strong>${invPh.opticalGaussianK.toFixed(4)}</strong>`,
-      },
-      {
-        eq: tex('r_s^4 K = \\tfrac{12}{u^6} + \\tfrac{128}{243}\\chi^4'),
-        val: `K(u_obs) = <strong>${formatSci(inv.kretschmann, 2)}</strong>`,
-      },
+    this.eqValEls[0]!.textContent = this.formatSigned(m.fMax, 4);
+    this.eqValEls[1]!.textContent = Number.isFinite(m.bCritRs)
+      ? `${m.bCritRs >= 100 ? m.bCritRs.toFixed(1) : m.bCritRs.toFixed(3)} r_s`
+      : '∞';
+    this.eqValEls[2]!.textContent = this.formatSigned(invPh.opticalGaussianK, 4);
+    this.eqValEls[3]!.textContent = this.toTypoMinus(formatSci(inv.kretschmann, 2));
+  }
+
+  /**
+   * Export a crisp 2x2 high-DPI Swiss-grid composite PNG of all 4 mathematical diagnostic panels
+   * with clean dark headers and live equations summary.
+   */
+  public exportCompositePng(chi: number): void {
+    const m = this.latestMetrics;
+    if (!m) return;
+
+    const prevHoverU = this.hoverU;
+    this.hoverU = -1;
+    this.computeRadialAxis(m);
+
+    const dpr = 2;
+    const totalW = 1440;
+    const bannerH = 38;
+    const cellW = 720;
+    const cellH = 432;
+    const hdrH = 32;
+    const totalH = bannerH + cellH * 2 + 1;
+
+    const out = document.createElement('canvas');
+    out.width = totalW * dpr;
+    out.height = totalH * dpr;
+    const ctx = out.getContext('2d');
+    if (!ctx) {
+      this.hoverU = prevHoverU;
+      return;
+    }
+
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(0, 0, totalW, totalH);
+
+    // Top banner bar
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(0, 0, totalW, bannerH);
+    ctx.fillStyle = '#1f1f23';
+    ctx.fillRect(0, bannerH - 1, totalW, 1);
+
+    ctx.font = `600 11px ${MONO_FONT}`;
+    ctx.fillStyle = '#ededed';
+    ctx.textAlign = 'left';
+    ctx.fillText('FOLDED INFINITY  ·  SCHWARZSCHILD–DE SITTER MATHEMATICAL DIAGNOSTICS', 16, 23);
+    ctx.font = `500 10.5px ${MONO_FONT}`;
+    ctx.fillStyle = '#a1a1aa';
+    ctx.textAlign = 'right';
+    ctx.fillText(`χ = ${chi.toFixed(4)}  ·  r_obs = ${m.uObs.toFixed(2)} r_s`, totalW - 16, 23);
+
+    const drawCellHeader = (x: number, y: number, idx: string, title: string, meta: string): void => {
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(x, y, cellW, hdrH);
+      ctx.fillStyle = '#1f1f23';
+      ctx.fillRect(x, y + hdrH - 1, cellW, 1);
+
+      ctx.font = `500 10px ${MONO_FONT}`;
+      ctx.fillStyle = '#82828e';
+      ctx.textAlign = 'left';
+      ctx.fillText(idx, x + 12, y + 20);
+      ctx.fillStyle = '#ededed';
+      ctx.fillText(title, x + 64, y + 20);
+
+      ctx.fillStyle = '#82828e';
+      ctx.textAlign = 'right';
+      ctx.fillText(meta, x + cellW - 12, y + 20);
+      ctx.textAlign = 'left';
+    };
+
+    const paintSub = (
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      painter: (c: CanvasRenderingContext2D, pw: number, ph: number) => void,
+    ): void => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      ctx.translate(x, y);
+      painter(ctx, w, h);
+      ctx.restore();
+    };
+
+    const yRow0 = bannerH;
+    const yRow1 = bannerH + cellH + 1;
+    const xCol0 = 0;
+    const xCol1 = cellW + 1;
+    const bodyH = cellH - hdrH;
+
+    // 1px Swiss grid dividers
+    ctx.fillStyle = '#1f1f23';
+    ctx.fillRect(cellW, bannerH, 1, totalH - bannerH);
+    ctx.fillRect(0, bannerH + cellH, totalW, 1);
+
+    // Cell 1: Penrose-Carter Diagram
+    paintSub(xCol0, yRow0 + hdrH, cellW, bodyH, (c, pw, ph) => this.drawPenroseDiagram(c, pw, ph, m));
+    drawCellHeader(xCol0, yRow0, 'FIG 2.1', 'PENROSE–CARTER DIAGRAM', this.metaPenrose.textContent ?? '');
+
+    // Cell 2: Metric Lapse
+    paintSub(xCol1, yRow0 + hdrH, cellW - 1, bodyH, (c, pw, ph) => this.drawLapsePlot(c, pw, ph, m));
+    drawCellHeader(xCol1, yRow0, 'FIG 2.2', 'METRIC LAPSE f(u; χ)', this.metaLapse.textContent ?? '');
+
+    // Cell 3: Optical Radius
+    paintSub(xCol0, yRow1 + hdrH, cellW, bodyH, (c, pw, ph) => this.drawOpticalPlot(c, pw, ph, m));
+    drawCellHeader(xCol0, yRow1, 'FIG 2.3', 'OPTICAL RADIUS R_opt(u; χ)', this.metaOptical.textContent ?? '');
+
+    // Cell 4: Curvature plot (top 45%) + Live Equations summary (bottom 55%)
+    const curvH = Math.round(bodyH * 0.45);
+    paintSub(xCol1, yRow1 + hdrH, cellW - 1, curvH, (c, pw, ph) => this.drawCurvaturePlot(c, pw, ph, m));
+    drawCellHeader(xCol1, yRow1, 'FIG 2.4', 'CURVATURE & EQUATIONS', this.metaCurv.textContent ?? '');
+
+    ctx.fillStyle = '#1f1f23';
+    ctx.fillRect(xCol1, yRow1 + hdrH + curvH, cellW - 1, 1);
+
+    const inv = evaluateCurvatureInvariants(m.uObs, m.chi);
+    const invPh = evaluateCurvatureInvariants(PHOTON_SPHERE_U, m.chi);
+    const eqRows: Array<[string, string]> = [
+      ['f(u; χ) = 1 − u⁻¹ − (4/27)χ²u²', `f_max = ${this.formatSigned(m.fMax, 4)}`],
+      [
+        'b_crit / r_s = 3√3 / (2√(1 − χ²))',
+        `b_crit = ${Number.isFinite(m.bCritRs) ? `${m.bCritRs >= 100 ? m.bCritRs.toFixed(1) : m.bCritRs.toFixed(3)} r_s` : '∞'}`,
+      ],
+      ['r_s² K_opt(1.5) = −(4/27)(1 − χ²)', `r_s² K_opt = ${this.formatSigned(invPh.opticalGaussianK, 4)}`],
+      ['r_s⁴ K(u; χ) = 12/u⁶ + (128/243)χ⁴', `r_s⁴ K(u_obs) = ${this.toTypoMinus(formatSci(inv.kretschmann, 2))}`],
     ];
 
-    this.eqSheet.innerHTML = rows
-      .map(
-        (r) => `
-          <div class="eq-live-row">
-            <div class="eq-live-tex">${r.eq}</div>
-            <div class="eq-live-val">${r.val}</div>
-          </div>
-        `,
-      )
-      .join('');
+    const eqAreaY = yRow1 + hdrH + curvH + 14;
+    const eqRowH = 42;
+    const eqGap = 8;
+    for (let i = 0; i < eqRows.length; i++) {
+      const ry = eqAreaY + i * (eqRowH + eqGap);
+      ctx.fillStyle = '#111113';
+      ctx.fillRect(xCol1 + 14, ry, cellW - 29, eqRowH);
+      ctx.strokeStyle = '#1f1f23';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(xCol1 + 14.5, ry + 0.5, cellW - 30, eqRowH - 1);
+
+      ctx.font = `400 12px ${MONO_FONT}`;
+      ctx.fillStyle = '#ededed';
+      ctx.textAlign = 'left';
+      ctx.fillText(eqRows[i]![0], xCol1 + 26, ry + 25);
+
+      ctx.font = `500 11.5px ${MONO_FONT}`;
+      ctx.fillStyle = '#d4a24c';
+      ctx.textAlign = 'right';
+      ctx.fillText(eqRows[i]![1], xCol1 + cellW - 26, ry + 25);
+    }
+
+    this.hoverU = prevHoverU;
+
+    const link = document.createElement('a');
+    link.download = `folded-infinity-math-chi-${chi.toFixed(4)}.png`;
+    link.href = out.toDataURL('image/png');
+    link.click();
   }
 
   private drawVLine(

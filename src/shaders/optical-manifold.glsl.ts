@@ -4,7 +4,7 @@
  *   guaranteeing crisp sculptural 3D legibility against exact #06070a obsidian background.
  * - Ben Golus analytic box-filtered Pristine Grid + analytic fwidth mathematical isolines
  *   (exact optical distance r*, proper distance l, phi meridians, brass u = 1.5 photon sphere,
- *    sky-blue equilibrium crest u_eq, crimson BH horizon, ivory u_obs).
+ *    sky-blue cosmological horizon u_cosmo, crimson BH horizon, ivory u_obs).
  * - Seamless squared-Gaussian fog dissolving infinite sheets cleanly into #06070a with zero rim.
  */
 
@@ -51,12 +51,11 @@ out vec4 fragColor;
 
 uniform float uChi;
 uniform float uObsU;
-uniform float uUEq;
 uniform float uUBH;
 uniform float uUCosmo;
 uniform float uUE1;
 uniform float uUE2;
-uniform int   uMode;          // 0 = Optical-Lapse (R_opt, sqrt(f)), 1 = Isometric Trumpet, 2 = Flamm-Kottler
+uniform int   uMode;          // 1 = Abramowicz Isometric Trumpet, 2 = Flamm-Kottler Proper Spatial
 uniform int   uIsKS;          // 1 = Homogeneous Kantowski-Sachs cylinder (modes 1/2 at chi > 1)
 uniform float uSurfaceAlpha;
 uniform float uFogStartR;
@@ -105,7 +104,7 @@ void main() {
   vec3 baseCol = mix(colHorizon, colExterior, clockRate);
 
   if (uMode == 1 && vIsHyperbolic > 0.5) {
-    baseCol *= 0.84;
+    baseCol = baseCol * vec3(0.76, 0.80, 0.88);
   }
   if (uIsKS == 1) {
     baseCol = vec3(0.145, 0.162, 0.200);
@@ -117,7 +116,7 @@ void main() {
   float phiMinor = aaScalarLine(vUv.x * 12.0, 0.90);
   float phiMajor = aaScalarLine(vUv.x * 4.0, 1.15);
 
-  // 2. Exact optical/proper distance circles (aCoordDist = r_hat* in modes 0/1, proper dist l in mode 2)
+  // 2. Exact optical/proper distance circles (aCoordDist = r_hat* in mode 1, proper dist l in mode 2)
   float distFreqMinor = (uMode == 2) ? 1.00 : 1.75;
   float distFreqMajor = (uMode == 2) ? 0.25 : 0.4375;
   float distMinor = aaScalarLine(vCoordDist * distFreqMinor, 0.90);
@@ -132,7 +131,7 @@ void main() {
   // 3. Exact physical landmark contours (derived directly from f(u; chi))
   if (uIsKS == 0) {
     // Razor-sharp warm brass photon-sphere mouth waist at exact u = 1.50
-    if (uChi < 0.999) {
+    if (uChi < 0.99995) {
       float phLine = aaTargetLine(vPhysicalU, 1.5, 2.0);
       col = mix(col, vec3(0.910, 0.722, 0.361), phLine * 0.95); // #e8b85c
     } else if (uMode == 1) {
@@ -140,13 +139,7 @@ void main() {
       col = mix(col, vec3(0.910, 0.722, 0.361), eqLine * 0.90);
     }
 
-    if (uMode == 0) {
-      // Static equilibrium crest ring u = u_eq(chi) where light-clock rate reaches f_max = 1 - chi^(2/3)
-      if (uChi > 0.04 && uUEq < 80.0) {
-        float eqCrest = aaTargetLine(vPhysicalU, uUEq, 1.55);
-        col = mix(col, vec3(0.478, 0.702, 0.910), eqCrest * 0.86); // #7ab3e8
-      }
-    } else if (uMode == 1) {
+    if (uMode == 1) {
       // Dashed E^3 / E^{2,1} signature transition rims (N(u; chi) = 0 at uE1 and uE2)
       float dash = step(0.45, fract(vUv.x * 20.0));
       float seam1 = aaTargetLine(vPhysicalU, uUE1, 1.35);
@@ -156,7 +149,7 @@ void main() {
       // Flamm-Kottler horizons: crimson BH throat (l = 0) & steel-blue cosmological horizon
       float bhRim = aaTargetLine(vCoordDist, 0.0, 2.0);
       col = mix(col, vec3(0.92, 0.34, 0.31), bhRim * 0.92);
-      if (uUCosmo < 41.5 && uChi < 0.999) {
+      if (uUCosmo < 41.5 && uChi < 0.99995) {
         float cosmoRim = aaTargetLine(vPhysicalU, uUCosmo, 1.75);
         col = mix(col, vec3(0.478, 0.702, 0.910), cosmoRim * 0.88);
       }

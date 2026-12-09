@@ -12,6 +12,7 @@ import {
   etaToChi,
   type CameraPresetId,
   type GeometryMode,
+  type OpticalLensMode,
   type OverlayFlags,
   type ViewMode,
 } from '@/config/observatory-config';
@@ -34,9 +35,8 @@ export interface ObservatoryFrameSnapshot {
   patchProperLengthRs: number;
   isKantowskiSachs: boolean;
   geometryMode: GeometryMode;
+  opticalLensMode: OpticalLensMode;
   viewMode: ViewMode;
-  exposureEv: number;
-  isFullSkyDome: boolean;
   totalWidth: number;
   totalHeight: number;
   conformalTelemetry: {
@@ -50,12 +50,14 @@ export interface ObservatoryFrameSnapshot {
 export interface ObservatoryEngineCallbacks {
   onFrame?: (snapshot: ObservatoryFrameSnapshot) => void;
   onParamsExternalChange?: (params: ObservatoryParams) => void;
+  onManualGeometryOrbit?: () => void;
+  onGeometryCameraReset?: () => void;
 }
 
 /**
  * Single WebGL2 renderer orchestrating the synchronized 44% / 56% dual-pane Swiss-grid observatory:
- * - Left Pane (44%): Photorealistic Schwarzschild-de Sitter geodesic raytracer (smoothly expanding to 4*pi dome)
- * - Right Pane (56%): Exact General Relativity isometric embedding (Abramowicz Optical or Flamm-Kottler Proper Spatial)
+ * - Left Pane (44%): Fixed-lens Schwarzschild-de Sitter geodesic raytracer (180-deg stereographic or 360-deg 4*pi dome)
+ * - Right Pane (56%): Exact 3D General Relativity manifolds (Conformal Funnel, Abramowicz Optical Trumpet, or Flamm-Kottler Spatial)
  */
 export class ObservatoryEngine {
   private readonly hostElement: HTMLElement;
@@ -73,7 +75,9 @@ export class ObservatoryEngine {
 
   private active = true;
   private paused = false;
+  private contextLost = false;
   private sweepingChi = false;
+  private sweepDwellSec = 0;
   private elapsedTime = 0;
 
   private rafId: number | null = null;
@@ -86,6 +90,8 @@ export class ObservatoryEngine {
 
   private readonly callbacks: ObservatoryEngineCallbacks;
   private readonly onResizeBound: () => void;
+  private readonly onContextLostBound: (e: Event) => void;
+  private readonly onContextRestoredBound: () => void;
 
   constructor(
     hostElement: HTMLElement,
@@ -112,11 +118,18 @@ export class ObservatoryEngine {
     this.renderer.setClearColor('#06070a', 1);
     hostElement.appendChild(this.renderer.domElement);
 
+    const supportsHalfFloat = Boolean(
+      this.renderer.extensions.has('EXT_color_buffer_float') ||
+        this.renderer.extensions.has('EXT_color_buffer_half_float'),
+    );
+
     this.opticalView = new OpticalRaytraceView(
       hitOptical,
       (deltaU) => {
-        const stepScale = this.params.uObsUser < 2.6 ? 0.25 : 1.0;
-        const nextU = Math.max(1.08, Math.min(20, this.params.uObsUser + deltaU * stepScale));
+        const baseU =
+          deltaU < 0 ? Math.min(this.params.uObsUser, this.metrics.uObs) : this.metrics.uObs;
+        const stepScale = baseU < 2.6 ? 0.25 : 1.0;
+        const nextU = Math.max(1.08, Math.min(20, baseU + deltaU * stepScale));
         this.params.uObsUser = nextU;
         this.params.lockToEquilibrium = false;
         this.metrics = computeObservatoryMetrics(this.params);
@@ -128,17 +141,41 @@ export class ObservatoryEngine {
         this.metrics = computeObservatoryMetrics(this.params);
         this.callbacks.onParamsExternalChange?.({ ...this.params });
       },
+      supportsHalfFloat,
     );
 
-    this.geometryView = new OpticalGeometryView(hitGeometry, this.params.chi);
+    this.geometryView = new OpticalGeometryView(hitGeometry, this.params.chi, {
+      onManualOrbitStart: () => this.callbacks.onManualGeometryOrbit?.(),
+      onCameraReset: () => this.callbacks.onGeometryCameraReset?.(),
+    });
 
     this.onResizeBound = this.handleResize.bind(this);
+    this.onContextLostBound = (event: Event) => {
+      event.preventDefault();
+      this.contextLost = true;
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    };
+    this.onContextRestoredBound = () => {
+      this.contextLost = false;
+      this.handleResize();
+      this.start();
+    };
+
     window.addEventListener('resize', this.onResizeBound);
+    this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLostBound, false);
+    this.renderer.domElement.addEventListener(
+      'webglcontextrestored',
+      this.onContextRestoredBound,
+      false,
+    );
     this.handleResize();
   }
 
   public start(): void {
-    if (this.rafId !== null) return;
+    if (this.rafId !== null || this.contextLost) return;
     this.lastFrameMs = performance.now();
     // Synchronously render & emit frame 0 so HUD captions position immediately with zero flash.
     this.step(0, this.lastFrameMs);
@@ -166,11 +203,26 @@ export class ObservatoryEngine {
 
       if (this.sweepingChi) {
         // Sweep linearly in logarithmic rapidity eta = -log10(1 - chi) in [0, 4] (0 -> 0.9 -> 0.99 -> 0.999 -> 0.9999)
-        let nextEta = chiToEta(this.params.chi) + dt * 0.34;
-        if (nextEta > MAX_CONVERGENCE_ETA) nextEta = 0.0;
-        this.params.chi = etaToChi(nextEta);
-        this.metrics = computeObservatoryMetrics(this.params);
-        this.callbacks.onParamsExternalChange?.({ ...this.params });
+        const currentEta = chiToEta(this.params.chi);
+        if (currentEta >= MAX_CONVERGENCE_ETA - 1e-6) {
+          this.sweepDwellSec += dt;
+          if (this.sweepDwellSec >= 1.2) {
+            this.sweepDwellSec = 0;
+            this.params.chi = 0.0;
+            this.metrics = computeObservatoryMetrics(this.params);
+            this.callbacks.onParamsExternalChange?.({ ...this.params });
+          }
+        } else {
+          const nextEta = currentEta + dt * 0.34;
+          if (nextEta >= MAX_CONVERGENCE_ETA) {
+            this.sweepDwellSec = 0;
+            this.params.chi = etaToChi(MAX_CONVERGENCE_ETA);
+          } else {
+            this.params.chi = etaToChi(nextEta);
+          }
+          this.metrics = computeObservatoryMetrics(this.params);
+          this.callbacks.onParamsExternalChange?.({ ...this.params });
+        }
       }
     }
 
@@ -188,7 +240,6 @@ export class ObservatoryEngine {
 
     if (nowMs - this.lastUiEmitMs >= 16) {
       this.lastUiEmitMs = nowMs;
-      const optTel = this.opticalView.getOpticalTelemetry();
       const markers = this.geometryRect.visible
         ? this.geometryView.getProjectedMarkers(this.geometryRect.width, this.geometryRect.height)
         : {
@@ -203,9 +254,8 @@ export class ObservatoryEngine {
         patchProperLengthRs: this.geometryView.getPatchProperLengthRs(),
         isKantowskiSachs: this.geometryView.isKantowskiSachs(),
         geometryMode: this.geometryView.getGeometryMode(),
+        opticalLensMode: this.opticalView.getLensMode(),
         viewMode: this.viewMode,
-        exposureEv: optTel.exposureEv,
-        isFullSkyDome: optTel.isFullSkyDome,
         totalWidth: Math.max(1, this.hostElement.clientWidth),
         totalHeight: Math.max(1, this.hostElement.clientHeight),
         conformalTelemetry: this.geometryView.getConformalTelemetry(),
@@ -215,6 +265,7 @@ export class ObservatoryEngine {
   }
 
   private renderFrame(): void {
+    if (this.contextLost) return;
     const totalH = Math.max(1, this.hostElement.clientHeight);
     this.renderer.setRenderTarget(null);
     this.renderer.setScissorTest(false);
@@ -287,6 +338,7 @@ export class ObservatoryEngine {
   }
 
   public updateParams(patch: Partial<ObservatoryParams>): void {
+    this.sweepDwellSec = 0;
     this.params = { ...this.params, ...patch };
     this.metrics = computeObservatoryMetrics(this.params);
   }
@@ -316,9 +368,22 @@ export class ObservatoryEngine {
     this.geometryView.setGeometryMode(mode, presetId);
   }
 
+  public setOpticalLensMode(mode: OpticalLensMode): void {
+    this.opticalView.setLensMode(mode);
+  }
+
   public applyCameraPreset(presetId: CameraPresetId): void {
     // Strictly adjusts the right-pane 3D GR manifold camera (never hijacks the left optical raytracer!)
     this.geometryView.applyCameraPreset(presetId);
+  }
+
+  public resetOpticalView(): void {
+    this.opticalView.resetView();
+  }
+
+  public resetGeometryView(): void {
+    this.geometryView.applyCameraPreset('canonical');
+    this.callbacks.onGeometryCameraReset?.();
   }
 
   public setPaused(paused: boolean): void {
@@ -331,6 +396,7 @@ export class ObservatoryEngine {
 
   public setSweepingChi(enabled: boolean): void {
     this.sweepingChi = enabled;
+    this.sweepDwellSec = 0;
   }
 
   public isSweepingChi(): boolean {
@@ -338,10 +404,39 @@ export class ObservatoryEngine {
   }
 
   public captureSnapshot(): void {
+    if (this.contextLost) return;
     this.renderFrame();
-    const dataUrl = this.renderer.domElement.toDataURL('image/png');
+    const glCanvas = this.renderer.domElement;
+    const width = glCanvas.width;
+    const height = glCanvas.height;
+
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = width;
+    outCanvas.height = height;
+    const ctx = outCanvas.getContext('2d');
+
+    let dataUrl: string;
+    if (ctx) {
+      ctx.drawImage(glCanvas, 0, 0, width, height);
+      if (this.viewMode === 'split' && this.opticalRect.visible && this.geometryRect.visible) {
+        const dpr = this.renderer.getPixelRatio();
+        const seamPx = Math.max(1, Math.round(dpr));
+        ctx.fillStyle = '#1f1f23';
+        if (this.geometryRect.x > 0) {
+          const seamX = Math.floor(this.opticalRect.width * dpr);
+          ctx.fillRect(seamX, 0, seamPx, height);
+        } else if (this.geometryRect.y > 0) {
+          const seamY = Math.floor(this.opticalRect.height * dpr);
+          ctx.fillRect(0, seamY, width, seamPx);
+        }
+      }
+      dataUrl = outCanvas.toDataURL('image/png');
+    } else {
+      dataUrl = glCanvas.toDataURL('image/png');
+    }
+
     const link = document.createElement('a');
-    link.download = `folded-infinity-chi-${this.params.chi.toFixed(3)}.png`;
+    link.download = `folded-infinity-chi-${this.params.chi.toFixed(4)}.png`;
     link.href = dataUrl;
     link.click();
   }
@@ -352,6 +447,12 @@ export class ObservatoryEngine {
       this.rafId = null;
     }
     window.removeEventListener('resize', this.onResizeBound);
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLostBound, false);
+    this.renderer.domElement.removeEventListener(
+      'webglcontextrestored',
+      this.onContextRestoredBound,
+      false,
+    );
     this.opticalView.dispose();
     this.geometryView.dispose();
     this.renderer.dispose();

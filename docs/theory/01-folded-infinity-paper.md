@@ -1,6 +1,6 @@
 # Folded Infinity: Light-Propagation Geometry, Wheeler's "Bag of Gold" Interior, and Horizon Convergence
 
-> **Epistemic Standard:** Every claim below explicitly separates **Proven General Relativity (`[PROVEN GR]`)** from **Relational Interpretation (`[INTERPRETATION]`)** and **Conjectural Cosmological Extension (`[CONJECTURE]`)**.  
+> **Epistemic Standard:** Every claim below is tagged as `[PROVEN GR]` Proven General Relativity, `[INTERPRETATION]` Relational Interpretation, or `[CONJECTURE]` Conjectural Cosmological Extension.  
 > **Companion Documents:** [02 — Mathematical Formulation](./02-mathematical-formulation.md) · [03 — Critical Review & Open Problems](./03-critical-review.md)
 
 ---
@@ -11,7 +11,7 @@ We formulate a rigorous General-Relativistic synthesis—**Folded Infinity**—r
 
 1. **Time as Emergent Light Propagation:** Rather than treating coordinate time $t$ as a fundamental dimension, we ground spacetime geometry in its invariant null light-cone structure ($ds^2 = 0$) and exact **optical reference geometry** ($c\,dt = d\ell_{\text{opt}}$). What observers interpret as "time dilation" is directly measurable as the spatial dilation of light-propagation paths and the slowing of local light-clocks ($d\tau/dt = \sqrt{f(r)}$).
 2. **Finite Apparent Mouth, Infinite True Room:** Although a black hole appears from outside to have a fixed finite diameter ($2 b_{\text{crit}} = 3\sqrt{3}\,r_s$ in vacuum Schwarzschild), this radius is strictly an optical bottleneck at the **photon sphere** ($r_{\text{ph}} = 1.5\,r_s$). Behind that narrow circular mouth, exact optical circumference ($R_{\text{opt}} \to \infty$), optical light-travel depth ($r^* \to -\infty$), and maximal proper interior 3-volume (**Wheeler 1964** "Bag of Gold"; **Christodoulou & Rovelli 2015**) expand without bound.
-3. **Convergence — When Outside Dilation Equals Inside Dilation:** Embedding the black hole in an accelerating universe via Einstein's exact **Kottler / Schwarzschild–de Sitter** metric $f(r; H) = 1 - r_s/r - H^2 r^2/c^2$ reveals that local gravity and cosmic expansion suppress light propagation through the *same* metric lapse. As the dimensionless convergence ratio $\chi = H / H_{\text{crit}} \to 1^-$ (the exact **Nariai limit**), the external-to-internal contrast vanishes ($f_{\max} = 1 - \chi^{2/3} \to 0$), the black hole and cosmological horizons merge at $r = 1.5\,r_s$, the folded "pocket" unfolds flat, and for $\chi > 1$ ($f < 0$ everywhere) no separate black hole boundary remains—all of spacetime occupies the horizon/interior causal regime.
+3. **Convergence — When Outside Dilation Equals Inside Dilation:** Embedding the black hole in an accelerating universe via Einstein's exact **Kottler / Schwarzschild–de Sitter** metric $f(r; H) = 1 - r_s/r - H^2 r^2/c^2$ reveals that local gravity and cosmic expansion suppress coordinate light propagation through the *same* metric lapse. As the dimensionless convergence ratio $\chi = H / H_{\text{crit}} \to 1^-$ (the exact **Nariai limit**), the external-to-internal contrast vanishes ($f_{\max} = 1 - \chi^{2/3} \to 0$), the black hole and cosmological horizons merge at $r = 1.5\,r_s$, the optical mouth $b_{\text{crit}}(\chi) \to \infty$ unfolds the pocket, and for $\chi > 1$ ($f < 0$ everywhere) no separate black hole horizon remains—all of spacetime enters the globally horizonless, interior-like Kantowski–Sachs causal regime.
 
 ---
 
@@ -19,7 +19,7 @@ We formulate a rigorous General-Relativistic synthesis—**Folded Infinity**—r
 
 Imagine a cloth pouch whose drawstring opening is only a few centimeters wide, yet reaching inside reveals an entire unbounded room. Far from being fantasy, **John Archibald Wheeler (1964)** [4] proved that Einstein's field equations admit exact spacetimes with precisely this geometry—which he named **"Bags of Gold"**—where a small, fixed horizon area $A = 4\pi r_s^2$ opens into an arbitrarily vast or infinite interior cosmological space.
 
-Half a century later, **Christodoulou & Rovelli (2015)** [10] proved that even an ordinary black hole formed from collapsing starlight and matter naturally develops an ever-growing Bag-of-Gold interior volume ($V \propto M^2 v \to \infty$), while **Abramowicz, Carter & Lasota (1988)** [7] showed that in light's own **optical geometry**, the space around a black hole pinches to its narrowest waist at $r_{\text{ph}} = 1.5\,r_s$ and then **flares outward to infinity** toward the event horizon.
+Half a century later, **Christodoulou & Rovelli (2015)** [12] proved that even an ordinary black hole formed from collapsing starlight and matter naturally develops an ever-growing Bag-of-Gold interior volume ($V \propto M^2 v \to \infty$), while **Abramowicz, Carter & Lasota (1988)** [7] showed that in light's own **optical geometry**, the space around a black hole pinches to its narrowest waist at $r_{\text{ph}} = 1.5\,r_s$ and then **flares outward to infinity** toward the event horizon.
 
 What keeps a black hole pinched off as a separate "bag" inside our universe? **Dilation contrast**—the gap between nearly unobstructed light propagation outside ($f \approx 1$) and stalled coordinate light propagation at the horizon ($f = 0$). Once cosmic expansion slows the exterior universe until its dilation matches the horizon ($f_{\max} \to 0$), that contrast disappears: the mouth widens, the pocket unfolds completely flat, and there is no longer an "outside" versus an "inside."
 
@@ -33,7 +33,7 @@ In General Relativity, arbitrary relabelings of coordinate time $t \mapsto t'(t,
 **Hawking, King & McCarthy (1976)** [5] and **Malament (1977)** [6] proved that knowing only which spacetime events can be linked by light/causal paths fixes the full spacetime metric $g_{\mu\nu}$ up to a single local conformal scale factor $\Omega^2(x)$—that is, **9 of the 10** independent components of Einstein's metric are determined purely by light propagation.
 
 ### 2.2 Optical Metric & Light-Clocks `[PROVEN GR / INTERPRETATION]`
-For any static spherically symmetric spacetime $ds^2 = -f(r)c^2 dt^2 + f(r)^{-1}dr^2 + r^2 d\Omega^2$, setting $ds^2 = 0$ for light rays yields the **exact 3D optical metric** [7]:
+For any static spherically symmetric spacetime $ds^2 = -f(r)c^2 dt^2 + f(r)^{-1}dr^2 + r^2 d\Omega^2$, setting $ds^2 = 0$ for light rays yields Gordon's optical medium equivalence and the **exact 3D optical reference geometry** [3, 7]:
 
 $$c^2 dt^2 = d\ell_{\text{opt}}^2 = \frac{dr^2}{f(r)^2} + \frac{r^2}{f(r)}\,d\Omega^2 \quad \Longrightarrow \quad dt = \frac{d\ell_{\text{opt}}}{c}$$
 
@@ -68,7 +68,7 @@ Three distinct, exact results of General Relativity establish that the finite ap
 
 $$V_{\max}(v) \simeq \frac{3\sqrt{3}\pi}{4}\,r_s^2\,c v \longrightarrow \infty$$
 
-For Sagittarius A* ($M \approx 4\times 10^6\,M_\odot$, age $\sim 10\text{ Gyr}$), its apparent mouth spans $\sim 2.4\times 10^7\text{ km}$, yet its real internal 3-volume already exceeds its Euclidean apparent sphere volume by a factor of **$\sim 7.8 \times 10^{15}$**.
+For Sagittarius A* ($M \approx 4\times 10^6\,M_\odot$, age $\sim 10\text{ Gyr}$), its event horizon spans $2 r_s \approx 2.4\times 10^7\text{ km}$ (apparent shadow diameter $2 b_{\text{crit}} = 3\sqrt{3}\,r_s \approx 6.1\times 10^7\text{ km}$), yet its Christodoulou–Rovelli internal 3-volume already exceeds a Euclidean sphere of radius $r_s$ ($\frac{4}{3}\pi r_s^3$) by a factor of **$\sim 7.8 \times 10^{15}$**.
 
 ---
 
@@ -92,13 +92,13 @@ As cosmic expansion intensifies ($\chi \to 1^-$):
 1. **Dilation Contrast Collapses to Zero:** $f_{\max}(\chi) = 1 - \chi^{2/3} \to 0$. The exterior light-clock rate $\sqrt{f_{\max}}$ drops until outside dilation matches inside horizon dilation identically.
 2. **Horizons Merge at the Photon Sphere:** $u_{\text{BH}}(\chi) \to \frac{3}{2}^-$ and $u_{\text{cosmo}}(\chi) \to \frac{3}{2}^+$, forming the exact **Nariai spacetime** ($dS_2 \times S^2$) [2].
 3. **Thermal Equilibrium:** The Bousso–Hawking physical temperatures of the black hole and cosmological horizon converge to the exact same value $T_N = \frac{4}{3}T_H^{\text{Schw}}$ [8].
-4. **Full-Hemisphere Shadow:** An equilibrium observer sees the black hole shadow expand monotonically until $\alpha_{\text{shadow}} \to 90^\circ$ (filling half the sky) while the redshifting cosmological horizon closes symmetrically across the other $90^\circ$.
-5. **The Bag Unfolds Flat:** Because the geometric fold is sustained strictly by exterior-to-interior dilation contrast $\beta(\chi) = \sqrt{1 - \chi^{2/3}}$, as $\beta \to 0$ the pocket unfolds smoothly into a uniform flat state with no separating mouth.
+4. **Full-Hemisphere Shadow:** An equilibrium observer sees the black hole shadow expand monotonically until $\alpha_{\text{shadow}} \to 90^\circ$ (filling half the sky) while the redshifting cosmological horizon closes symmetrically across the other $90^\circ$ [13].
+5. **Optical Flattening & Unfolding Picture** `[INTERPRETATION]`: As $\chi \to 1^-$, the exterior-to-interior lapse contrast $\beta(\chi) = \sqrt{1 - \chi^{2/3}} \to 0$ and the 2D *optical* Gaussian curvature at the photon sphere $\tilde{K}_{\text{opt}}(1.5;\chi) = -\frac{4}{27}(1 - \chi^2) \to 0$ both vanish, so in optical-lapse geometry the folded pocket smoothly unfolds flat with no separating mouth—while the 4D spacetime Nariai Kretschmann curvature remains strictly finite and nonzero ($r_s^4 K = 128/81$).
 
 ### 4.3 Super-Critical Regime ($\chi > 1$) & the Folded Infinity Conjecture `[PROVEN GR + CONJECTURE]`
 When $\chi > 1$, $f(u; \chi) < 0$ for **all $u > 0$**:
-- **`[PROVEN GR]`** Both horizons vanish completely. No static observers exist anywhere. The radial coordinate $r$ turns timelike across the entire manifold, placing **all of spacetime** into a single dynamical Kantowski–Sachs causal state identical in signature to a black hole interior.
-- **`[CONJECTURE]`** Reaching $\chi \ge 1$ dynamically in our universe cannot happen under a constant cosmological constant $\Lambda$ (where $\chi_0 \sim 10^{-16}$ for Sgr A* today). Folded Infinity conjectures that growing phantom dark energy ($w < -1$, $H(t) \to \infty$) or cosmological mass coupling ($M \propto a^k$) drives cosmic dilation into this unified $\chi \ge 1$ regime—dissolving individual black holes back into one globally horizon-dominated universe. See [03 — Critical Review](./03-critical-review.md) for the exact physical constraints this conjecture must satisfy.
+- `[PROVEN GR]` Both horizons vanish completely. No static observers exist anywhere. The radial coordinate $r$ turns timelike across the entire manifold, placing **all of spacetime** into a single dynamical Kantowski–Sachs causal state identical in signature to a black hole interior.
+- `[CONJECTURE]` Reaching $\chi \ge 1$ dynamically in our universe cannot happen under a constant cosmological constant $\Lambda$ (where $\chi_0 \sim 10^{-16}$ for Sgr A* today). Folded Infinity's cosmological thesis is that our universe ends in a **Big Rip** driven by persistent phantom dark energy ($w < -1$, $H(t) \to \infty$) [9]—or a combined phantom / cosmological mass-coupling mechanism ($M \propto a^k$) [14]—driving cosmic dilation into this unified $\chi \ge 1$ regime so individual black holes dissolve back into one globally horizon-dominated universe. See [03 — Critical Review](./03-critical-review.md) for the exact theoretical and observational constraints (including the Babichev et al. 2004 [10] vs. Gao–Faraoni et al. 2008 [11] backreaction debate and DESI DR2 dark-energy bounds).
 
 ---
 
@@ -112,7 +112,9 @@ When $\chi > 1$, $f(u; \chi) < 0$ for **all $u > 0$**:
 6. Malament, D. B. (1977). The class of continuous timelike curves determines the topology of spacetime. *J. Math. Phys.*, 18(7), 1399–1404.
 7. Abramowicz, M. A., Carter, B., & Lasota, J.-P. (1988). Optical reference geometry for stationary and static dynamics. *Gen. Rel. Grav.*, 20(11), 1173–1183.
 8. Bousso, R., & Hawking, S. W. (1997). Trace anomaly of dilaton coupled scalars in two dimensions / (Anti-)evaporation of Schwarzschild–de Sitter black holes. *Phys. Rev. D*, 57, 2436 (`hep-th/9709224`).
-9. Babichev, E., Dokuchaev, V., & Eroshenko, Yu. (2004). Black hole mass decreasing due to phantom energy accretion. *Phys. Rev. Lett.*, 93(2), 021102.
-10. Christodoulou, M., & Rovelli, C. (2015). How big is a black hole? *Phys. Rev. D*, 91(6), 064046 (`arXiv:1411.2854`).
-11. Perlick, V., Tsupko, O. Yu., & Bisnovatyi-Kogan, G. S. (2018). Black hole shadow in an expanding universe with a cosmological constant. *Phys. Rev. D*, 97(10), 104062 (`arXiv:1804.04898`).
-12. Farrah, D., et al. (2023). Observational evidence for cosmological coupling of black holes and its implications for an astrophysical source of dark energy. *ApJ Letters*, 944(2), L31.
+9. Caldwell, R. R., Kamionkowski, M., & Weinberg, N. N. (2003). Phantom energy and cosmic doomsday. *Phys. Rev. Lett.*, 91(7), 071301 (`astro-ph/0302506`).
+10. Babichev, E., Dokuchaev, V., & Eroshenko, Yu. (2004). Black hole mass decreasing due to phantom energy accretion. *Phys. Rev. Lett.*, 93(2), 021102 (`gr-qc/0402089`).
+11. Gao, C., Chen, X., Faraoni, V., & Shen, Y.-G. (2008). Does the mass of a black hole decrease due to the accretion of phantom energy? *Phys. Rev. D*, 78(2), 024008 (`arXiv:0802.1298`).
+12. Christodoulou, M., & Rovelli, C. (2015). How big is a black hole? *Phys. Rev. D*, 91(6), 064046 (`arXiv:1411.2854`).
+13. Perlick, V., Tsupko, O. Yu., & Bisnovatyi-Kogan, G. S. (2018). Black hole shadow in an expanding universe with a cosmological constant. *Phys. Rev. D*, 97(10), 104062 (`arXiv:1804.04898`).
+14. Farrah, D., et al. (2023). Observational evidence for cosmological coupling of black holes and its implications for an astrophysical source of dark energy. *ApJ Letters*, 944(2), L31.

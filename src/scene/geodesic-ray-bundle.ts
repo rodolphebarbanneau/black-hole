@@ -137,7 +137,11 @@ export class GeodesicRayBundle {
     const rayKinds: number[] = [];
     const indices: number[] = [];
 
-    if (chi > 0.996 || (mode === 'conformal' && conformalData.isConverged)) {
+    if (
+      chi > 0.99995 ||
+      (mode === 'conformal' &&
+        (chi > 0.995 || conformalData.isConverged || conformalData.horizonRadiusRs > 36))
+    ) {
       this.swapGeometry(positions, ribbonVs, rayKinds, indices);
       return;
     }
@@ -197,7 +201,7 @@ export class GeodesicRayBundle {
 
     for (const spec of RAY_SPECS) {
       const sinInit = Math.max(-0.98, Math.min(0.98, spec.bHat / Math.cosh(rhoStart)));
-      const phiStart = 1.5 * Math.PI - Math.asin(sinInit);
+      const phiStart = 1.5 * Math.PI + Math.asin(sinInit);
 
       const geo = integrateOpticalSurfaceGeodesic(
         spec.bHat,
@@ -229,7 +233,7 @@ export class GeodesicRayBundle {
 
         if (mode === 'conformal') {
           const rH = conformalData.horizonRadiusRs;
-          const mappedR = pt.rho >= 0 ? rH * Math.cosh(pt.rho) : rH * Math.exp(pt.rho);
+          const mappedR = pt.rho >= 0 ? rH * Math.cosh(pt.rho) : rH / Math.cosh(pt.rho);
           if (!Number.isFinite(mappedR) || mappedR > 42.0 || mappedR < 0.08 * rH) {
             flushSegment(activeSeg, spec.kind);
             activeSeg = [];

@@ -1,8 +1,22 @@
 {
   "name": "folded-infinity-black-hole",
   "version": "2.0.0",
-  "description": "Interactive relativistic 3D simulation and theoretical documentation for the Folded Infinity black hole framework",
+  "private": true,
+  "description": "Interactive WebGL2 Schwarzschild-de Sitter black hole observatory with exact null-geodesic raytracing, optical & Flamm embeddings, and Penrose-Carter diagnostics.",
   "type": "module",
+  "author": "Rodolphe Barbanneau",
+  "license": "MIT",
+  "homepage": "https://rodolphebarbanneau.github.io/black-hole/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rodolphebarbanneau/black-hole.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rodolphebarbanneau/black-hole/issues"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "vite",
     "start": "vite --open",
@@ -14,16 +28,15 @@
   },
   "keywords": [
     "black-hole",
-    "folded-infinity",
     "general-relativity",
-    "big-rip",
-    "cosmology",
-    "hawking-radiation",
+    "schwarzschild-de-sitter",
+    "webgl2",
     "threejs",
-    "webgl",
-    "simulation"
+    "raytracing",
+    "penrose-diagram",
+    "cosmology",
+    "typescript"
   ],
-  "license": "MIT",
   "dependencies": {
     "@fontsource/geist-mono": "^5.3.1",
     "@fontsource/geist-sans": "^5.3.1",

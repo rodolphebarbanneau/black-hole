@@ -9,7 +9,7 @@ export const CONFORMAL_FUNNEL_CONSTANTS = {
   OCTAVE_MIN_STEP_RS: 1.85,
   /** Single dimensionless finite-screen cutoff for the S -> -infinity singularity apex */
   CORE_CUTOFF_A0: 0.08,
-  /** Uniform vertical display scale converting dimensionless log2(2/Psi) into 3D world Y */
+  /** Uniform vertical display scale converting dimensionless log2(Psi(R_H)/Psi) into 3D world Y */
   Y_VISUAL_SCALE: 2.6,
   /** Outer radial mesh extent (extends smoothly past squared-Gaussian fog into obsidian void) */
   FAR_RADIUS_RS: 72.0,
@@ -46,9 +46,9 @@ export interface ConformalFunnelData {
   kappaHat: number;
   /** Exact exterior light-speed lapse sqrt(1 - chi^(2/3)) */
   betaExt: number;
-  /** Continuous outer polar ring step Delta_R (strictly R_H / 3 for lam <= 4, C^1 dyadic glide above lam = 4) */
+  /** Continuous outer polar ring step Delta_R (strictly R_H / 3 for lam <= 1.85 / (R_H0 / 3) ≈ 2.14, C^1 dyadic glide above) */
   ringStepOuterRs: number;
-  /** Smooth dyadic child octave blend in [0, 1] (0 for lam <= 4, lands seamlessly at 1 -> single layer at chi = 1) */
+  /** Smooth dyadic child octave blend in [0, 1] (0 for lam <= 1.85 / (R_H0 / 3) ≈ 2.14, smoothsteps 0 -> 1 across each octave) */
   ringSubBlend: number;
   /** Exact cumulative 3D wall arc length from apex R = 0 up to horizon R = R_H */
   horizonArcLengthRs: number;
@@ -56,9 +56,9 @@ export interface ConformalFunnelData {
   interiorWallStretch: number;
   /** Apex height Y(0; chi) <= 0 (finite-screen proxy for S -> -infinity) */
   apexY: number;
-  /** Far exterior height Y(FAR_RADIUS_RS; chi) >= 0 (sinks smoothly to 0 as chi -> 1) */
+  /** Far exterior height Y(FAR_RADIUS_RS; chi) (positive while b_crit < 72, slightly negative once b_crit > 72, sinking to 0 as chi -> 1) */
   exteriorY: number;
-  /** True once chi >= 0.9995 (H = S = infinity, flat horizon plane Y === 0) */
+  /** True once chi >= 0.999999 (H = S = infinity, flat horizon plane Y === 0) */
   isConverged: boolean;
   /** Ordered radial rings from R = 0 to R = FAR_RADIUS_RS */
   rings: ConformalFunnelRing[];
@@ -96,7 +96,7 @@ export function normalizedSurfaceGravity(chi: number): number {
   return Math.max(0.0, metricLapseDerivative(uBH, chi));
 }
 
-/** Exact Einstein-Brill-Lindquist conformal factor Psi(R; chi) = 1 + R_H / sqrt(R^2 + (a0*R_H)^2). */
+/** Regularized conformal-potential proxy Psi(R; chi) = 1 + R_H / sqrt(R^2 + (a0*R_H)^2), where R_H = b_crit(chi). */
 export function conformalPotentialPsi(R: number, chi: number): number {
   const a0 = CONFORMAL_FUNNEL_CONSTANTS.CORE_CUTOFF_A0;
   if (chi >= 0.999999) return 1.0 + 1.0 / a0;
@@ -104,13 +104,17 @@ export function conformalPotentialPsi(R: number, chi: number): number {
   return 1.0 + rH / Math.hypot(R, a0 * rH);
 }
 
+/** Exact conformal potential evaluated at R = R_H so Y(R_H; chi) === 0 identically regardless of a0. */
+const PSI_AT_HORIZON = 1.0 + 1.0 / Math.hypot(1.0, CONFORMAL_FUNNEL_CONSTANTS.CORE_CUTOFF_A0);
+
 /**
- * Exact unified Einstein-SdS conformal funnel height:
- *   Y(R; chi) = Y_scale * kappa_hat(chi) * log2(2 / Psi(R; chi))
- * - R -> infinity : Y -> +Y_scale * kappa_hat(chi) (exterior sinks to 0 as chi -> 1)
- * - R = R_H(chi)  : Y === 0 (always the exact horizon plane, up to O(a0^2))
- * - R -> 0        : plunges to regularized singularity apex S
- * - chi -> 1      : Y(R; 1) === 0 everywhere (H = S = infinity)
+ * Phenomenological conformal-potential funnel height driven by exact SdS optical shadow radius b_crit(chi)
+ * and exact normalized coordinate surface gravity kappa_hat(chi) = f'(u_BH; chi):
+ *   Y(R; chi) = Y_scale * kappa_hat(chi) * log2(Psi(R_H) / Psi(R; chi))
+ * - R -> infinity : Y -> +Y_scale * kappa_hat(chi) * log2(Psi(R_H)) (exterior sinks to 0 as chi -> 1)
+ * - R = R_H(chi)  : Y === 0 identically to machine precision (optical shadow plane)
+ * - R -> 0        : plunges to regularized singularity proxy apex S
+ * - chi -> 1      : Y(R; 1) === 0 everywhere (flat converged horizon plane)
  */
 export function conformalSurfaceHeight(R: number, chi: number): number {
   if (chi >= 0.999999) return 0.0;
@@ -119,7 +123,7 @@ export function conformalSurfaceHeight(R: number, chi: number): number {
   return (
     CONFORMAL_FUNNEL_CONSTANTS.Y_VISUAL_SCALE *
     kap *
-    Math.log2(2.0 / conformalPotentialPsi(R, chi))
+    Math.log2(PSI_AT_HORIZON / conformalPotentialPsi(R, chi))
   );
 }
 

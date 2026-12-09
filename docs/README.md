@@ -13,19 +13,19 @@ This directory contains the rigorous General-Relativistic formulation, mathemati
 | Document | Focus | Epistemic Scope |
 | :--- | :--- | :--- |
 | [01 — Folded Infinity Paper](./theory/01-folded-infinity-paper.md) | Complete theoretical paper & conceptual synthesis | Proven GR + Folded Infinity Conjecture (tagged explicitly) |
-| [02 — Mathematical Formulation](./theory/02-mathematical-formulation.md) | Exact closed-form proofs, cubic horizon roots, raytracing ODE, Bag-of-Gold homotopy & machine-precision verification tables | Verified analytically & numerically ($\le 10^{-14}$) |
+| [02 — Mathematical Formulation](./theory/02-mathematical-formulation.md) | Exact closed-form proofs, cubic horizon roots, raytracing ODE, optical & Flamm–Kottler embeddings & machine-precision verification tables | Verified analytically & numerically ($\le 10^{-14}$) |
 | [03 — Critical Review & Open Problems](./theory/03-critical-review.md) | Strict Category A (Proven GR) vs. Category B (Speculative Extensions) ledger & open physics hurdles | Honest peer-review standard |
-| [Simulation Architecture](./architecture/simulation-architecture.md) | Dual-pane WebGL2 geodesic raytracer, cutaway Bag-of-Gold & Abramowicz optical embeddings, Einstein light-clocks, and plots | Zero-sci-fi scientific engineering spec |
+| [Simulation Architecture](./architecture/simulation-architecture.md) | Dual-pane WebGL2 geodesic raytracer, Funnel (Conformal) / Abramowicz (Optical) / Flamm (Flamm–Kottler) 3D views, and Tab 02 Penrose diagnostics | Zero-sci-fi scientific engineering spec |
 
 ## Conceptual Map
 
 ```mermaid
 flowchart LR
-    L["Light Propagation (ds^2 = 0)<br/>Malament (1977) · Optical Metric<br/>dt = d(ell_opt) / c"]
-    M["Apparent Finite Mouth<br/>Photon Sphere r = 1.5 r_s<br/>b_crit = 3*sqrt(3)/2 * r_s / sqrt(1 - chi^2)"]
-    B["Infinite Interior Pocket<br/>Wheeler Bag of Gold (1964)<br/>Christodoulou-Rovelli V -> inf<br/>Abramowicz R_opt -> inf"]
-    C["Cosmic Convergence (chi -> 1)<br/>Kottler / Nariai Limit<br/>f_max = 1 - chi^(2/3) -> 0<br/>Outside Dilation = Inside Dilation"]
-    U["Unified State (chi >= 1)<br/>Pocket Unfolds Flat<br/>f(r) <= 0 Everywhere<br/>Everything Is Inside"]
+    L["Light Propagation (ds² = 0)<br/>Malament (1977) · Optical Metric<br/>dt = dℓ_opt / c"]
+    M["Apparent Finite Mouth<br/>Photon Sphere r = 1.5 r_s<br/>b_crit = (3√3 / 2) r_s / √(1 − χ²)"]
+    B["Infinite Interior Pocket<br/>Wheeler Bag of Gold (1964)<br/>Christodoulou–Rovelli V → ∞<br/>Abramowicz R_opt → ∞"]
+    C["Cosmic Convergence (χ → 1⁻)<br/>Kottler / Nariai Limit<br/>f_max = 1 − χ²⁄³ → 0<br/>Outside Dilation = Inside Dilation"]
+    U["Unified State (χ ≥ 1)<br/>Pocket Unfolds Flat<br/>f(r) ≤ 0 Everywhere<br/>Everything Is Inside"]
 
     L --> M
     M --> B

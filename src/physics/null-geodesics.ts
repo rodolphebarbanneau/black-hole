@@ -36,9 +36,9 @@ export function traceSdsNullGeodesic(options: {
   }
 
   const { uBH, uCosmo } = solveHorizons(chi);
-  const bhStopU = uBH * 1.005;
-  const escapeU = Math.min(uCosmo, Math.max(uObs * 2.5, escapeCapU));
-  const patchWidth = Math.min(uCosmo - uBH, 40);
+  const patchWidth = Math.max(Math.min(uCosmo - uBH, 40), 1e-4);
+  const bhStopU = uBH + Math.min(0.008 * uBH, 0.015 * patchWidth);
+  const escapeU = Math.max(uObs * 2.4, escapeCapU);
 
   // Place observer on +X axis: e_r = (1, 0, 0), transverse direction along +Z
   let px = uObs;
@@ -80,9 +80,15 @@ export function traceSdsNullGeodesic(options: {
       break;
     }
 
-    const speed = Math.max(Math.hypot(vx, vy, vz), 0.12);
-    const baseH = Math.min(0.055 * r, 0.08 * patchWidth);
-    const h = Math.max(0.002, Math.min(0.65, baseH / speed));
+    const speed = Math.max(Math.hypot(vx, vy, vz), 1e-5);
+    const vr = Math.abs(px * vx + py * vy + pz * vz) / Math.max(r, 1e-5);
+    const inPatch = r < uCosmo + 0.04 * patchWidth;
+    const angCoeff = r < 2.2 ? 0.065 : 0.18;
+    const hAng = (angCoeff * r) / speed;
+    const hRad = inPatch
+      ? (0.28 * patchWidth) / Math.max(vr, 1e-6)
+      : (0.40 * r) / Math.max(vr, 1e-6);
+    const h = Math.max(0.0015, Math.min(hAng, hRad));
 
     const [a1x, a1y, a1z] = acc(px, py, pz);
 

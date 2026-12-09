@@ -1,137 +1,35 @@
-# System files
-private
-*.DS_Store
-*.pem
+# Dependencies
+node_modules/
+.pnpm-store/
 
-# Temporary files
-temp
-tmp
+# Build & test outputs
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
 
 # Logs
-logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-pip-log.txt
-pip-delete-this-directory.txt
 
-# Dependencies
-node_modules
-.pnp
-.pnp.js
-.pnpm-store/
-__pypackages__/
-
-# Build outputs
-dist/
-build/
-.next/
-out/
-coverage/
-htmlcov/
-
-# Environment variables
+# Environment files
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
-# Python
-## Byte-compiled, optimized, and DLL files
-__pycache__/
-*.py[cod]
-*$py.class
-
-## Distribution and packaging
-.eggs/
-.installed.cfg
-.Python
-develop-eggs/
-downloads/
-eggs/
-lib64/
-parts/
-pip-wheel-metadata/
-sdist/
-share/python-wheels/
-var/
-wheels/
-*.egg-info/
-*.egg
-MANIFEST
-
-## Virtual environments
-.venv/
-venv/
-venv.bak/
-
-## Unit test and coverage reports
-.hypothesis/
-.pytest_cache/
-.nox/
-.tox/
-.cache
-.coverage
-.coverage.*
-coverage.xml
-nosetests.xml
-program.prof
-*.cover
-*.py,cover
-
-## Type checking
-.mypy_cache/
-.dmypy.json
-dmypy.json
-.ruff_cache/
-.pyre/
-
-## Other Python tools
-.python-version  # PyEnv
-.ropeproject     # Rope
-.scrapy          # Scrapy
-.spyderproject   # Spyder
-.spyproject      # Spyder
-
-# Extensions
-*.so        # C extensions
-*.local     # Local configuration files
-*.db        # Databases
-*.sqlite3   # Databases
-*.mo        # Translations
-*.pot       # Translations
-*.manifest  # PyInstaller
-*.spec      # PyInstaller
-
-# Framework-specific
-## Celery
-celerybeat-schedule
-celerybeat.pid
-
-## IPython
-profile_default/
-ipython_config.py
-
-## Jupyter
-.ipynb_checkpoints
-
-## MkDocs
-/site
-
-## Sphinx
-docs/_build/
-
-## Turbo
-.turbo
-
-## Application specific
-apps.lock
-apps.yaml
-appdog_mcp.py
-
-# IDE settings
+# OS & editor files
+.DS_Store
+Thumbs.db
 .idea/
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 *.swp
 *.swo
+
+# Local scratch
+tmp/
+temp/

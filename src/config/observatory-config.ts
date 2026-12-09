@@ -3,6 +3,7 @@ import type { ObservatoryParams } from '@/physics';
 export type WorkspaceTab = 'observatory' | 'math' | 'paper';
 export type ViewMode = 'split' | 'optical' | 'geometry';
 export type GeometryMode = 'conformal' | 'optical' | 'flamm';
+export type OpticalLensMode = 'stereographic' | 'allsky';
 export type CameraPresetId = 'canonical' | 'profile' | 'polar';
 
 export interface OverlayFlags {
@@ -20,11 +21,8 @@ export interface CameraPresetSpec {
   id: CameraPresetId;
   label: string;
   conformalCameraPos: [number, number, number];
-  conformalCameraTarget: [number, number, number];
   opticalCameraPos: [number, number, number];
-  opticalCameraTarget: [number, number, number];
   flammCameraPos: [number, number, number];
-  flammCameraTarget: [number, number, number];
 }
 
 export const DEFAULT_OBSERVATORY_PARAMS: ObservatoryParams = {
@@ -46,31 +44,22 @@ export const CAMERA_PRESETS: readonly CameraPresetSpec[] = [
     id: 'canonical',
     label: '3/4 View',
     conformalCameraPos: [5.2, 11.2, 22.0],
-    conformalCameraTarget: [0.0, -1.6, 0.0],
     opticalCameraPos: [13.0, 8.2, 18.2],
-    opticalCameraTarget: [0.0, 0.0, 0.0],
     flammCameraPos: [11.5, 8.5, 17.2],
-    flammCameraTarget: [0.0, 0.0, 0.0],
   },
   {
     id: 'profile',
     label: 'Profile',
     conformalCameraPos: [0.0, 0.4, 24.5],
-    conformalCameraTarget: [0.0, -1.6, 0.0],
     opticalCameraPos: [0.0, 1.2, 23.0],
-    opticalCameraTarget: [0.0, 0.0, 0.0],
     flammCameraPos: [0.0, 1.5, 21.5],
-    flammCameraTarget: [0.0, 0.0, 0.0],
   },
   {
     id: 'polar',
     label: 'Polar',
     conformalCameraPos: [0.0, 26.0, 6.2],
-    conformalCameraTarget: [0.0, -0.8, 0.0],
     opticalCameraPos: [0.0, 23.5, 5.8],
-    opticalCameraTarget: [0.0, 0.0, 0.0],
     flammCameraPos: [0.0, 22.5, 5.4],
-    flammCameraTarget: [0.0, 0.0, 0.0],
   },
 ] as const;
 
