@@ -87,7 +87,5 @@ black-hole/
 │   ├── scene/           # Synchronized 44%/56% split engine, raytrace view & 3D manifold meshes
 │   ├── ui/              # HUD, Tab 02 Math & Penrose, Tab 03 Paper & Docs reader & console
 │   └── styles/          # Monochrome Geist Mono + Geist Sans Swiss grid stylesheet
-└── tests/
-    ├── physics/         # Machine-precision GR & geometry Vitest suite
-    └── ui/              # Markdown, KaTeX, diagram & docs corpus regression suite
+└── tests/               # Machine-precision GR, geometry & docs Vitest suite
 ```
