@@ -1,6 +1,6 @@
 {
   "name": "folded-infinity-black-hole",
-  "version": "2.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Interactive WebGL2 Schwarzschild-de Sitter black hole observatory with exact null-geodesic raytracing, optical & Flamm embeddings, and Penrose-Carter diagnostics.",
   "type": "module",

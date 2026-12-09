@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: Barbanneau
     given-names: Rodolphe
-version: "2.0.0"
+version: "0.1.0"
 date-released: "2026-12-09"
 repository-code: "https://github.com/rodolphebarbanneau/black-hole"
 url: "https://rodolphebarbanneau.github.io/black-hole/"
