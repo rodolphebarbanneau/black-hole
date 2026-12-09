@@ -60,6 +60,10 @@ export interface ObservatoryMetrics {
   shadowDiameterDeg: number;
   /** Apparent shadow half-angle in radians */
   shadowHalfAngleRad: number;
+  /** Exact fraction of the observer's full 4*pi sky subtended by the black hole horizon: (1 - cos(alpha_BH)) / 2 */
+  bhSkyFraction: number;
+  /** Exact fraction of the observer's full 4*pi sky subtended by the cosmological horizon/sky: 1 - bhSkyFraction */
+  cosmoSkyFraction: number;
   /** Equilibrium observer shadow half-angle in degrees (0 -> 90 deg at Nariai) */
   eqShadowHalfAngleDeg: number;
   /** Christodoulou-Rovelli interior maximal 3-volume after 10 Gyr (km^3) */
@@ -183,6 +187,16 @@ export function shadowHalfAngleRad(uObs: number, chi: number): number {
   const sinSq = clamp(((27 / 4) * f) / (uObs * uObs * (1 - c * c)), 0, 1);
   const base = Math.asin(Math.sqrt(sinSq));
   return uObs >= PHOTON_SPHERE_U ? base : Math.PI - base;
+}
+
+/**
+ * Exact spherical-cap solid-angle fraction of the observer's full 4*pi sky:
+ * Omega(alpha) / (4*pi) = (1 - cos(alpha)) / 2 in [0, 1].
+ * Equals 0.5 at alpha = pi/2 (photon sphere u = 1.5 and Nariai limit chi -> 1^-),
+ * and exceeds 0.5 strictly inside the photon sphere (u_BH < u_obs < 1.5).
+ */
+export function skySolidAngleFraction(halfAngleRad: number): number {
+  return clamp(0.5 * (1 - Math.cos(clamp(halfAngleRad, 0, Math.PI))), 0, 1);
 }
 
 /**
@@ -391,6 +405,8 @@ export function computeObservatoryMetrics(params: ObservatoryParams): Observator
   const rOptObsRs = opticalRadius(uObs, chi);
   const halfAngleRad = shadowHalfAngleRad(uObs, chi);
   const shadowDiameterDeg = (halfAngleRad * 2 * 180) / Math.PI;
+  const bhSkyFraction = skySolidAngleFraction(halfAngleRad);
+  const cosmoSkyFraction = 1 - bhSkyFraction;
   const eqShadowHalfAngleDeg = (equilibriumShadowHalfAngleRad(chi) * 180) / Math.PI;
 
   const hawkingTempVacuumK = calculateVacuumHawkingTempK(massKg);
@@ -420,6 +436,8 @@ export function computeObservatoryMetrics(params: ObservatoryParams): Observator
     rOptObsRs,
     shadowDiameterDeg,
     shadowHalfAngleRad: halfAngleRad,
+    bhSkyFraction,
+    cosmoSkyFraction,
     eqShadowHalfAngleDeg,
     interiorVolumeKm3: cr.volumeKm3,
     interiorToApparentVolumeRatio: cr.ratioToApparentSphere,

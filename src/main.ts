@@ -1,14 +1,5 @@
-import '@fontsource/geist-mono/400.css';
-import '@fontsource/geist-mono/500.css';
-import '@fontsource/geist-mono/600.css';
-import '@fontsource/geist-sans/400.css';
-import '@fontsource/geist-sans/500.css';
-import '@fontsource/geist-sans/600.css';
-import 'katex/dist/katex.min.css';
-import './styles/main.css';
-
-import { ObservatoryEngine } from '@/scene/ObservatoryEngine';
-import { ConsoleController } from '@/ui/ConsoleController';
+import { ObservatoryEngine } from '@/scene/observatory-engine';
+import { ConsoleController } from '@/ui/console-controller';
 
 function bootstrap(): void {
   const webglHost = document.getElementById('webgl-host');

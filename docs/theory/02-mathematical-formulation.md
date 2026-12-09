@@ -120,7 +120,7 @@ $$g = \frac{\nu_{\text{obs}}}{\nu_{\text{emit}}} = \frac{\sqrt{1 - \frac{3}{2u}}
   $$V_{\max}(v) \simeq \frac{3\sqrt{3}\pi}{4}\,r_s^2\,c v \longrightarrow \infty$$
 
 ### 5.2.5 Exact Optical-Lapse Manifold $\mathcal{M}(\chi)$ (Unfolding Pocket from Pure Einstein Equations)
-Plotting exact Abramowicz optical radius horizontally against exact local light-clock rate vertically defines the zero-free-parameter surface (`src/physics/opticalLapseManifold.ts`):
+Plotting exact Abramowicz optical radius horizontally against exact local light-clock rate vertically defines the zero-free-parameter surface (`src/physics/optical-lapse-manifold.ts`):
 
 $$R(u;\chi) = \tilde{R}_{\text{opt}}(u;\chi) = \frac{u}{\sqrt{f(u;\chi)}} = \tilde{b}_{\text{crit}}(\chi)\cosh\rho, \qquad Y(u;\chi) = H_0\sqrt{f(u;\chi)} = H_0\,\frac{u}{\tilde{R}_{\text{opt}}(u;\chi)}$$
 
@@ -133,7 +133,7 @@ Embedding $d\tilde{\ell}_{\text{opt}}^2 = f^{-2}du^2 + \tilde{R}_{\text{opt}}^2 
 
 $$\left(\frac{d\tilde{Z}}{du}\right)^2 = \frac{|N(u;\chi)|}{4u^2 f(u;\chi)^3}, \qquad N(u;\chi) \equiv 8u - 9 - \frac{16}{27}\chi^2 u^4$$
 
-To eliminate every $0/0$ throat cancellation and $f^{-3/2}$ horizon blowup across $\chi \in [0, 1]$ (including exact $\chi = 1$), `src/physics/opticalEmbedding.ts` introduces the exact hyperbolic radius coordinate $\rho \in (-\infty, +\infty)$ defined by $\tilde{R}_{\text{opt}}(\rho;\chi) = \tilde{b}_{\text{crit}}(\chi)\cosh\rho$:
+To eliminate every $0/0$ throat cancellation and $f^{-3/2}$ horizon blowup across $\chi \in [0, 1]$ (including exact $\chi = 1$), `src/physics/optical-embedding.ts` introduces the exact hyperbolic radius coordinate $\rho \in (-\infty, +\infty)$ defined by $\tilde{R}_{\text{opt}}(\rho;\chi) = \tilde{b}_{\text{crit}}(\chi)\cosh\rho$:
 
 $$\alpha(\rho;\chi) = \operatorname{atan2}\!\left(\sqrt{\chi^2 + (1-\chi^2)\operatorname{sech}^2\rho},\;\sqrt{1-\chi^2}\tanh\rho\right) \in (0, \pi)$$
 
@@ -146,7 +146,7 @@ $$\frac{d\hat{Z}}{d\rho} = \sqrt{\left|h(\rho;\chi)^2 - \sinh^2\rho\right|} \ge 
 - By Fermat's Principle in static spacetimes, spatial paths of null geodesics are exact unit-speed geodesics of this surface satisfying the singularity-free ODE system $\dot{\rho} = v_r/h$, $\dot{v}_r = \hat{b}^2\sinh\rho/(h\cosh^3\rho)$, $\dot{\phi} = \hat{b}/\cosh^2\rho$ with Clairaut invariant $v_r^2 + \hat{b}^2/\cosh^2\rho \equiv 1$.
 
 ### 5.4 Exact Flamm–Kottler Proper Spatial Embedding & Kantowski–Sachs Cylinder ($\chi > 1$)
-On a $t = \text{const}$ slice of the static patch ($0 \le \chi < 1$), ruler geometry $d\tilde{\ell}_{\text{prop}}^2 = f(u;\chi)^{-1}du^2 + u^2 d\phi^2$ satisfies $1 - f(u;\chi) = u^{-1} + \frac{4}{27}\chi^2 u^2 > 0$ **everywhere**, embedding 100% isometrically in pure Euclidean $\mathbb{E}^3$ (`src/physics/flammEmbedding.ts`):
+On a $t = \text{const}$ slice of the static patch ($0 \le \chi < 1$), ruler geometry $d\tilde{\ell}_{\text{prop}}^2 = f(u;\chi)^{-1}du^2 + u^2 d\phi^2$ satisfies $1 - f(u;\chi) = u^{-1} + \frac{4}{27}\chi^2 u^2 > 0$ **everywhere**, embedding 100% isometrically in pure Euclidean $\mathbb{E}^3$ (`src/physics/flamm-embedding.ts`):
 
 - At $\chi = 0$: exact Einstein–Rosen / Flamm paraboloid $Z(u) = \pm 2\sqrt{u - 1}$.
 - For $0 < \chi < 1$: cosine-horizon parametrization $u(\theta) = \frac{u_{\text{BH}} + u_{\text{cosmo}}}{2} - \frac{u_{\text{cosmo}} - u_{\text{BH}}}{2}\cos\theta$ cancels both horizon singularities identically via Vieta's identity $\frac{4\chi^2}{27}(-u_-) = (u_{\text{BH}} u_{\text{cosmo}})^{-1}$.
@@ -157,7 +157,7 @@ On a $t = \text{const}$ slice of the static patch ($0 \le \chi < 1$), ruler geom
 
 ## 6. Exact Curvature Invariants & 4-Regime Penrose–Carter Conformal Maps
 
-Implemented in `src/physics/curvatureAndPenrose.ts` and plotted live in Tab **02 · Math & Penrose**:
+Implemented in `src/physics/curvature-and-penrose.ts` and plotted live in Tab **02 · Math & Penrose**:
 
 ### 6.1 Exact Kretschmann Scalar & Orthogonal Weyl–Ricci Decomposition
 In any 4D Einstein spacetime ($R_{\mu\nu} = \Lambda g_{\mu\nu}$), the Kretschmann invariant decomposes orthogonally into pure black-hole tidal (Weyl) curvature plus pure cosmological (Ricci) curvature:

@@ -6,8 +6,8 @@ import {
   equilibriumRadius,
   metricLapse,
   metricLapseDerivative,
-} from './sdsMetric';
-import { evalOpticalRhoPoint } from './opticalEmbedding';
+} from './sds-metric';
+import { evalOpticalRhoPoint } from './optical-embedding';
 
 export const OPTICAL_LAPSE_CONSTANTS = {
   /** Vertical aspect height H_0 corresponding to light-clock rate sqrt(f) = 1 (flat vacuum exterior) */

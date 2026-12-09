@@ -135,8 +135,9 @@ export class PaperView {
               <tr data-chi-row="0.700"><td>0.700</td><td>1.0954</td><td>1.9027</td><td>3.0405</td><td>0.2116</td><td>0.4600</td><td>3.6380</td><td>61.60°</td><td>6.600</td></tr>
               <tr data-chi-row="0.950"><td>0.950</td><td>1.2812</td><td>1.5522</td><td>1.8591</td><td>0.0336</td><td>0.1834</td><td>8.3205</td><td>79.38°</td><td>4.946</td></tr>
               <tr data-chi-row="0.999"><td>0.999</td><td>1.4626</td><td>1.5010</td><td>1.5401</td><td>0.0007</td><td>0.0258</td><td>58.109</td><td>88.52°</td><td>4.717</td></tr>
-              <tr data-chi-row="1.000"><td>1.000</td><td>1.5000</td><td>1.5000</td><td>1.5000</td><td>0.0000</td><td>0.0000</td><td>∞</td><td>90.00°</td><td>3π/2 (4.712)</td></tr>
-              <tr data-chi-row="1.150"><td>1.150</td><td>None</td><td>1.3666†</td><td>None</td><td>−0.0977</td><td>f &lt; 0</td><td>None</td><td>None</td><td>KS Cyl.</td></tr>
+              <tr data-chi-row="0.9999"><td>0.9999</td><td>1.4879</td><td>1.5001</td><td>1.5124</td><td>0.00007</td><td>0.0082</td><td>183.72</td><td>89.53°</td><td>4.713</td></tr>
+              <tr><td>1.000 (limit)</td><td>1.5000</td><td>1.5000</td><td>1.5000</td><td>0.0000</td><td>0.0000</td><td>∞</td><td>90.00°</td><td>3π/2 (4.712)</td></tr>
+              <tr><td>&gt; 1.000</td><td>None</td><td>1.3666†</td><td>None</td><td>&lt; 0</td><td>f &lt; 0</td><td>None</td><td>None</td><td>KS Cyl. (No BH)</td></tr>
             </tbody>
           </table>
         </div>

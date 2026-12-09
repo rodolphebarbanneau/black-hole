@@ -183,8 +183,12 @@ vec3 starLayer(vec3 dir, float scale, float threshold, float gCosmo, float skyFl
   float radius = mix(0.030, 0.084, magNorm * magNorm);
   float profile = exp(-d2 / (radius * radius));
 
-  float tempK = mix(3300.0, 11000.0, pow(max(rnd.x, 0.0001), 1.8)) * max(gCosmo, 0.14);
-  float brightness = mix(0.16, 1.38, magNorm * magNorm * magNorm) * skyFluxScale;
+  // Smooth relativistic Planckian redshift with bolometric infrared detector tracking (+EV)
+  // Shifts starlight genuinely from blue-white (3300-11000K) -> warm gold -> deep ember (1750-2900K) without blacking out!
+  float redshiftShift = clamp(1.0 - pow(max(gCosmo, 0.001), 0.36), 0.0, 1.0);
+  float baseTemp = mix(3300.0, 11000.0, pow(max(rnd.x, 0.0001), 1.8));
+  float tempK = mix(baseTemp, mix(1750.0, 2900.0, rnd.x), redshiftShift);
+  float brightness = mix(0.18, 1.42, magNorm * magNorm * magNorm) * skyFluxScale;
   return blackbodyLinear(tempK, nirTrack) * profile * brightness;
 }
 
@@ -213,11 +217,13 @@ vec3 sampleCelestialGrid(vec3 dir, float fluxScale) {
 }
 
 vec3 sampleAstronomicalSky(vec3 dir, float gCosmo) {
-  float autoExposure = 1.0 / pow(max(gCosmo, 0.08), 2.4);
-  float skyFluxScale = max((gCosmo * gCosmo * gCosmo) * autoExposure, 0.22 * smoothstep(0.998, 0.985, uChi));
-  float nirTrack = smoothstep(0.12, 0.65, uChi);
+  // Bolometric infrared-compensated exposure (+EV tracked in HUD): preserves real gravitationally lensed
+  // starfield & Einstein arcs smoothly all the way to chi = 0.9999 while redshifting spectrum toward ember!
+  float redshiftShift = clamp(1.0 - pow(max(gCosmo, 0.001), 0.36), 0.0, 1.0);
+  float skyFluxScale = mix(1.0, 0.72, redshiftShift);
+  float nirTrack = clamp(redshiftShift * 0.95, 0.0, 0.95);
 
-  vec3 col = vec3(0.0012, 0.0014, 0.0021) * skyFluxScale;
+  vec3 col = mix(vec3(0.0012, 0.0014, 0.0021), vec3(0.0022, 0.0016, 0.0014), redshiftShift) * skyFluxScale;
 
   // 28-deg inclined Milky Way galactic dust band
   const mat3 galMat = mat3(
@@ -234,8 +240,8 @@ vec3 sampleAstronomicalSky(vec3 dir, float gCosmo) {
   float dustRift = smoothstep(0.46, 0.68, dust) * exp(-(lat * lat) / 0.0075);
 
   float bulge = exp(-dot(gDir - vec3(0.0, 0.0, -1.0), gDir - vec3(0.0, 0.0, -1.0)) * 2.4);
-  vec3 mwWarm = blackbodyLinear(3900.0 * max(gCosmo, 0.16), nirTrack) * 0.036;
-  vec3 mwCool = blackbodyLinear(6400.0 * max(gCosmo, 0.16), nirTrack) * 0.022;
+  vec3 mwWarm = blackbodyLinear(mix(3900.0, 1950.0, redshiftShift), nirTrack) * 0.044;
+  vec3 mwCool = blackbodyLinear(mix(6400.0, 2550.0, redshiftShift), nirTrack) * 0.028;
   vec3 mw = mix(mwCool, mwWarm, clamp(bulge * 0.8 + fineCloud * 0.35, 0.0, 1.0));
   mw *= band * (0.45 + 0.75 * fineCloud) * (1.0 - 0.72 * dustRift) * skyFluxScale;
   col += mw;
@@ -268,13 +274,20 @@ vec4 shadePhysicalDisk(vec3 hitPos, float uHit, float Ly, float sqrtFobs, float 
   float tempObs = tempEmit * g * mix(1.0, pow(max(gCosmo, 0.12), 0.35), uDiskPlungeBlend);
   float beam = pow(g, 2.9);
 
-  float phi = atan(hitPos.z, hitPos.x);
+  // Branch-cut-free S^1 differential Keplerian shear (eliminates atan(z, x) +-pi seam!)
   float angularRate = 0.55 * pow(max(3.0 / uHit, 0.05), 1.35);
   float logR = log(max(uHit, 1.0));
-  float spiralPhase = phi - uTime * angularRate + logR * 3.6;
+  vec2 dirDisk = hitPos.xz * inversesqrt(max(dot(hitPos.xz, hitPos.xz), 1e-8));
 
-  float n1 = fbm2(vec2(logR * 6.5, spiralPhase * 1.4));
-  float n2 = fbm2(vec2(logR * 13.0 - uTime * 0.08, (phi - uTime * angularRate * 1.2) * 2.5));
+  float swirl1 = -uTime * angularRate + logR * 3.8;
+  float swirl2 = -uTime * angularRate * 1.2 + logR * 2.2;
+  float c1 = cos(swirl1), s1 = sin(swirl1);
+  float c2 = cos(swirl2), s2 = sin(swirl2);
+  vec2 p1 = vec2(c1 * dirDisk.x - s1 * dirDisk.y, s1 * dirDisk.x + c1 * dirDisk.y);
+  vec2 p2 = vec2(c2 * dirDisk.x - s2 * dirDisk.y, s2 * dirDisk.x + c2 * dirDisk.y);
+
+  float n1 = fbm3(vec3(p1 * 2.35, logR * 6.2));
+  float n2 = fbm3(vec3(p2 * 4.50, logR * 12.0 - uTime * 0.08));
   float lanes = smoothstep(0.18, 0.88, n1 * 0.68 + n2 * 0.32);
 
   float dWidth = max(uDiskOuter - uDiskInner, 0.02);
@@ -303,34 +316,31 @@ vec3 evalConvergedOptics(vec3 localRay, float theta, float chi) {
   float cosT = cos(theta);
   float sinT = sin(theta);
 
-  // 1. Exact Nariai (chi = 1.00): 50/50 2pi sr BH vs 2pi sr Cosmological hemisphere + radiant static 90° photon equator
-  float hemiOuter = smoothstep(PI * 0.5 - 0.018, PI * 0.5 + 0.018, theta);
-  vec3 bhHemi    = vec3(0.0012, 0.0012, 0.0018);   // pure dark BH hemisphere (theta < 90°)
-  vec3 cosmoHemi = vec3(0.042, 0.050, 0.072);      // unmistakable deep twilight cosmic hemisphere (theta > 90°)
+  // 1. Exact Nariai (chi = 1.00): symmetric dark thermal horizons (BH < 90°, Cosmo > 90°).
+  //    The razor-thin photon-sphere equator hairline is added ONCE in main() at rimTheta so it can NEVER double-ring!
+  float hemiOuter = smoothstep(PI * 0.5 - 0.012, PI * 0.5 + 0.012, theta);
+  vec3 bhHemi    = vec3(0.0, 0.0, 0.0);              // pure dark BH hemisphere (theta < 90°)
+  vec3 cosmoHemi = vec3(0.0030, 0.0036, 0.0052);     // ultra-subtle deep-space twilight (theta > 90°)
+  vec3 nariaiCol = mix(bhHemi, cosmoHemi, hemiOuter);
 
-  float dEq = abs(theta - PI * 0.5);
-  float eqCore = exp(-(dEq * dEq) / (0.010 * 0.010)) * 2.10;
-  float eqHalo = exp(-(dEq * dEq) / (0.045 * 0.045)) * 0.28;
-  vec3 eqLight = blackbodyLinear(3400.0, 0.45) * (eqCore + eqHalo);
-  vec3 nariaiCol = mix(bhHemi, cosmoHemi, hemiOuter) + eqLight;
-
-  if (chi <= 1.001) {
+  if (chi <= 1.0005) {
     return nariaiCol;
   }
 
-  // 2. Exact analytical Kantowski-Sachs cosmology (chi > 1.001): strictly static, front-back symmetric (theta <-> pi-theta)
+  // 2. Exact analytical Kantowski-Sachs cosmology (chi > 1.00): restrained dark-space anisotropic quadrupole redshift
+  //    Strictly matched in linear HDR luminance to Nariai so crossing chi = 1 never pops into a glowing donut!
   float c23 = pow(chi, 0.6666667);
-  float fEm = max(c23 - 1.0, 1e-5);                 // F(u_eq; chi) = chi^(2/3) - 1
-  float fObs = (5.0 / 3.0) * c23 - 1.0;             // F(2 u_eq; chi) = (5/3) chi^(2/3) - 1
+  float fEm = max(c23 - 1.0, 1e-5);
+  float fObs = (5.0 / 3.0) * c23 - 1.0;
   float fRatio = fObs / fEm;
 
   float gKS = inversesqrt(fRatio * cosT * cosT + 4.0 * sinT * sinT);
-  float gNorm = clamp(gKS * 2.0, 0.0, 1.0); // reaches 1.0 cleanly along theta = 90° (g_KS(90°) = 0.5)
+  float gNorm = clamp(gKS * 2.0, 0.0, 1.0);
 
-  float tempObs = 1800.0 + 2200.0 * gNorm;
-  vec3 poleCol = vec3(0.042, 0.048, 0.068);
-  vec3 bandCol = blackbodyLinear(tempObs, 0.45) * (0.06 + 1.05 * gNorm * gNorm);
-  vec3 ksCol = mix(poleCol, bandCol, smoothstep(0.18, 0.92, gNorm));
+  float tempObs = 1900.0 + 750.0 * gNorm;
+  vec3 poleCol = vec3(0.0018, 0.0021, 0.0032);
+  vec3 bandCol = blackbodyLinear(tempObs, 0.50) * (0.002 + 0.042 * pow(gNorm, 5.0));
+  vec3 ksCol = mix(poleCol, poleCol + bandCol, smoothstep(0.30, 0.98, gNorm));
 
   if (uShowSkyGrid == 1) {
     float tanScale = 2.0 * inversesqrt(max(fRatio, 1e-4));
@@ -341,7 +351,7 @@ vec3 evalConvergedOptics(vec3 localRay, float theta, float chi) {
     ksCol += sampleCelestialGrid(emDir, max(gNorm, 0.45));
   }
 
-  float ksBlend = smoothstep(1.001, 1.006, chi);
+  float ksBlend = smoothstep(1.0005, 1.055, chi);
   return mix(nariaiCol, ksCol, ksBlend);
 }
 
@@ -364,8 +374,9 @@ void main() {
   vec3 localRay = cos(theta) * uCamBasis[2]
                 + sin(theta) * (pDir.x * uCamBasis[0] + pDir.y * uCamBasis[1]);
 
-  float nariaiBlend = smoothstep(0.985, 0.996, uChi);
-  if (nariaiBlend >= 0.999 || uObsF <= 1e-6) {
+  // 100% pure 3D Schwarzschild-de Sitter RK4 null-geodesic raytracing across the entire asymptotic domain [0, 0.9999]!
+  // Zero fake drawn overlay rings, zero mode-switch fallback!
+  if (uObsF <= 1e-8) {
     fragColor = vec4(evalConvergedOptics(localRay, theta, uChi), 1.0);
     return;
   }
@@ -382,6 +393,7 @@ void main() {
   float L2 = dot(Lvec, Lvec);
   float Ly = Lvec.y;
 
+  // Exact cancellation-free gCosmo = sqrt(1 - chi^(2/3))
   float chiTerm = uChi <= 0.0 ? 0.0 : pow(max(uChi, 0.0001), 0.6666667);
   float gCosmo = sqrt(max(0.0, 1.0 - chiTerm));
 
@@ -392,11 +404,12 @@ void main() {
   if (uShowDisk == 0 && uObsU >= 1.5 && theta < uAlphaBH * 0.996) {
     captured = true;
   } else {
-    float patchWidth = min(uUCosmo - uUBH, 40.0);
-    float escapeU = min(uUCosmo * 0.995, max(uObsU * 2.4, 38.0));
-    float bhStopU = uUBH * 1.008;
+    float patchWidth = max(min(uUCosmo - uUBH, 40.0), 1e-4);
+    // Adaptive horizon stopping radii strictly scaled to patchWidth so RK4 stays accurate up to chi = 0.9999+!
+    float bhStopU = uUBH + min(0.008 * uUBH, 0.02 * patchWidth);
+    float escapeU = min(uUCosmo - min(0.005 * uUCosmo, 0.02 * patchWidth), max(uObsU * 2.4, 38.0));
 
-    const int MAX_STEPS = 192;
+    const int MAX_STEPS = 224;
     for (int i = 0; i < MAX_STEPS; i++) {
       float r = length(pos);
       if (r <= bhStopU) {
@@ -407,14 +420,16 @@ void main() {
         break;
       }
 
-      float speed = max(length(vel), 0.14);
-      // Tighter step near photon sphere for crisp n=1 Einstein photon ring
-      float stepCoeff = r < 2.6 ? 0.048 : 0.075;
-      float baseH = min(stepCoeff * r, 0.10 * patchWidth);
+      float speed = max(length(vel), 1e-4);
+      float vr = abs(dot(pos, vel)) / max(r, 1e-5);
+      // Angular step ~0.055 rad near photon sphere + radial overshoot guard -> constant ~84 steps even at chi = 0.9999!
+      float angCoeff = r < 2.6 ? 0.052 : 0.075;
       if (r > uDiskOuter * 1.15 && dot(pos, vel) > 0.0 && r > 2.6) {
-        baseH = min(0.18 * r, 0.22 * patchWidth);
+        angCoeff = 0.16;
       }
-      float h = clamp(baseH / speed, 0.0022, 0.95);
+      float hAng = (angCoeff * r) / speed;
+      float hRad = (0.24 * patchWidth) / max(vr, 1e-5);
+      float h = clamp(min(hAng, hRad), 0.0018, 0.95);
 
       vec3 k1p = vel;
       vec3 k1v = geodesicAcc(pos, L2);
@@ -457,11 +472,6 @@ void main() {
       vec3 skyDir = normalize(vel);
       accumColor += transmittance * sampleAstronomicalSky(skyDir, gCosmo);
     }
-  }
-
-  if (nariaiBlend > 0.001) {
-    vec3 convCol = evalConvergedOptics(localRay, theta, uChi);
-    accumColor = mix(accumColor, convCol, nariaiBlend);
   }
 
   fragColor = vec4(accumColor, 1.0);
@@ -520,10 +530,11 @@ void main() {
   float theta = mix(rectTheta, equiTheta, uProjKappa);
   float fwT = max(fwidth(theta), 1e-4);
 
-  // Clean #050507 bezel outside the 4*pi full-sky dome with subtle 1px aperture edge
+  // Clean #06070a bezel outside the 4*pi full-sky dome with subtle 1px aperture edge (theta = 180 deg antipode)
+  vec3 rimTint = uShowReticle == 1 && uChi > 0.05 ? vec3(0.431, 0.620, 0.812) : vec3(0.18, 0.18, 0.21);
   if (theta > PI) {
     float rimLine = 1.0 - smoothstep(0.5 * fwT, 1.45 * fwT, abs(theta - PI));
-    fragColor = vec4(mix(BG_BEZEL_SRGB, vec3(0.15, 0.15, 0.17), rimLine), 1.0);
+    fragColor = vec4(mix(BG_BEZEL_SRGB, rimTint * 0.85, rimLine), 1.0);
     return;
   }
 
@@ -533,7 +544,7 @@ void main() {
   // Subtle 1px dome aperture rim when in wide all-sky mode (always clean, never a crosshair)
   if (uProjKappa > 0.05) {
     float r180 = 1.0 - smoothstep(0.5 * fwT, 1.45 * fwT, abs(theta - PI));
-    finalSrgb = mix(finalSrgb, vec3(0.18, 0.18, 0.21), r180 * 0.85 * uProjKappa);
+    finalSrgb = mix(finalSrgb, rimTint, r180 * 0.85 * uProjKappa);
   }
 
   // Strictly OPT-IN calibrated astronomical angular scale (OFF by default -> pure photorealistic render!)

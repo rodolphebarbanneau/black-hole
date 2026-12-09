@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import {
   integrateOpticalSurfaceGeodesic,
+  sampleConformalFunnelAtR,
   sampleFlammExteriorAtU,
-  sampleOpticalLapseAtRho,
   sampleOpticalSurfaceAtRho,
+  type ConformalFunnelData,
   type FlammKottlerData,
-  type OpticalLapseManifoldData,
   type OpticalTrumpetData,
 } from '@/physics';
-import type { GeometryMode } from '@/config/observatoryConfig';
+import type { GeometryMode } from '@/config/observatory-config';
 
 interface RaySpec {
   bHat: number;
@@ -121,7 +121,7 @@ export class GeodesicRayBundle {
   public updateGeometry(
     chi: number,
     mode: GeometryMode,
-    lapseData: OpticalLapseManifoldData,
+    conformalData: ConformalFunnelData,
     opticalData: OpticalTrumpetData,
     flammData: FlammKottlerData,
     fogParams: { startR: number; scaleR: number; startY: number; scaleY: number },
@@ -137,16 +137,16 @@ export class GeodesicRayBundle {
     const rayKinds: number[] = [];
     const indices: number[] = [];
 
-    if (chi > 0.996 || (mode === 'lapse' && lapseData.isFlatConverged)) {
+    if (chi > 0.996 || (mode === 'conformal' && conformalData.isConverged)) {
       this.swapGeometry(positions, ribbonVs, rayKinds, indices);
       return;
     }
 
     const halfWidth = 0.022;
-    const normalOffset = 0.028;
-    const activeRhoMax = mode === 'lapse' ? lapseData.rhoMax : opticalData.rhoMax;
-    const rhoStart = Math.min(activeRhoMax * 0.92, 3.25);
-    const rhoLimit = Math.min(activeRhoMax * 0.97, 3.65);
+    const normalOffset = 0.032;
+    const activeRhoMax = mode === 'conformal' ? 3.0 : opticalData.rhoMax;
+    const rhoStart = Math.min(activeRhoMax * 0.92, 3.0);
+    const rhoLimit = Math.min(activeRhoMax * 0.97, 3.4);
 
     if (rhoStart <= 0.25) {
       this.swapGeometry(positions, ribbonVs, rayKinds, indices);
@@ -215,8 +215,8 @@ export class GeodesicRayBundle {
         const cP = Math.cos(pt.phi);
         const sP = Math.sin(pt.phi);
 
-        // Strictly clip to visible Z <= 0 cutaway half-space
-        if (sP > -0.008) {
+        // Clip to Z <= 0 cutaway half-space ONLY for cutaway modes (conformal mode is full 360 deg!)
+        if (mode !== 'conformal' && sP > -0.008) {
           flushSegment(activeSeg, spec.kind);
           activeSeg = [];
           continue;
@@ -227,15 +227,17 @@ export class GeodesicRayBundle {
         let nR: number;
         let nY: number;
 
-        if (mode === 'lapse') {
-          const s = sampleOpticalLapseAtRho(lapseData, pt.rho);
-          if (!s) {
+        if (mode === 'conformal') {
+          const rH = conformalData.horizonRadiusRs;
+          const mappedR = pt.rho >= 0 ? rH * Math.cosh(pt.rho) : rH * Math.exp(pt.rho);
+          if (!Number.isFinite(mappedR) || mappedR > 42.0 || mappedR < 0.08 * rH) {
             flushSegment(activeSeg, spec.kind);
             activeSeg = [];
             continue;
           }
-          rVis = s.visRadius;
-          yVis = s.visHeight;
+          const s = sampleConformalFunnelAtR(conformalData, mappedR);
+          rVis = s.radius;
+          yVis = s.height;
           nR = s.normalR;
           nY = s.normalY;
         } else if (mode === 'optical') {

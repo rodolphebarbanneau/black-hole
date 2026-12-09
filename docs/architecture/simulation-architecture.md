@@ -21,37 +21,40 @@ This document describes the strictly physical, zero-gimmick WebGL2 + TypeScript 
 flowchart TB
     subgraph Physics["src/physics/ (Pure, Deterministic, Verified)"]
         C[constants.ts<br/>CODATA SI constants]
-        SDS[sdsMetric.ts<br/>f(u;chi), exact trig roots, b_crit, alpha_shadow,<br/>ISCO/OSCO, Bousso-Hawking, CR volume]
-        CP[curvatureAndPenrose.ts<br/>Kretschmann Weyl vs Ricci, K_opt,<br/>4-Regime Penrose-Carter & super-critical eta]
-        OE[opticalEmbedding.ts<br/>Singularity-free (rho, phi) Abramowicz E^3/E^(2,1),<br/>Nariai H^2 catenoid, KS cylinder & Fermat RK4 ODE]
-        FE[flammEmbedding.ts<br/>Exact Flamm-Kottler E^3 proper embedding,<br/>Nariai R=1.5 cylinder & KS cylinder]
-        NG[nullGeodesics.ts<br/>CPU RK4 mirror of GPU geodesic raytracer]
+        SDS[sds-metric.ts<br/>f(u;chi), exact trig roots, b_crit, alpha_shadow,<br/>ISCO/OSCO, Bousso-Hawking, CR volume]
+        CP[curvature-and-penrose.ts<br/>Kretschmann Weyl vs Ricci, K_opt,<br/>4-Regime Penrose-Carter & super-critical eta]
+        CF[conformal-funnel.ts<br/>Distorted polar conformal funnel,<br/>1:1 horizon-locked dyadic grid & wall stretch]
+        OE[optical-embedding.ts<br/>Singularity-free (rho, phi) Abramowicz E^3/E^(2,1),<br/>Nariai H^2 catenoid, KS cylinder & Fermat RK4 ODE]
+        FE[flamm-embedding.ts<br/>Exact Flamm-Kottler E^3 proper embedding,<br/>Nariai R=1.5 cylinder & KS cylinder]
+        NG[null-geodesics.ts<br/>CPU RK4 mirror of GPU geodesic raytracer]
     end
 
     subgraph Shaders["src/shaders/ (WebGL2 GLSL3)"]
-        RT[opticalRaytracer.glsl.ts<br/>Clean Pinhole -> 4pi All-Sky RK4 Raytracer,<br/>Exact Nariai & Analytical Kantowski-Sachs Optics]
-        OM[opticalManifold.glsl.ts<br/>Museum Monochrome Ceramic Shader, Analytic Isolines,<br/>Z=0 Alabaster Cutaway Ribbon & Exact #050507 Fog]
+        RT[optical-raytracer.glsl.ts<br/>Monotonic 360-deg All-Sky RK4 Raytracer,<br/>Bolometric +EV Redshift & S^1 Accretion Disk]
+        OM[optical-manifold.glsl.ts<br/>Two-Pass Translucent Conformal Funnel Shader,<br/>Self-Similar Polar Grid & Exact #06070a Fog]
     end
 
     subgraph Scene["src/scene/ (Single WebGL2 Scissor Renderer)"]
-        ENG[ObservatoryEngine.ts<br/>44%/56% Scissor Split, Adaptive RT, Tab Pause]
-        OPT[OpticalRaytraceView.ts<br/>Photorealistic Raytracer + Opt-in Reticle/Grid]
-        GEO[OpticalGeometryView.ts<br/>OpticalTrumpetMesh, FlammKottlerMesh,<br/>Opt-in Static GeodesicRayBundle]
+        ENG[observatory-engine.ts<br/>44%/56% Scissor Split, Adaptive RT, Tab Pause]
+        OPT[optical-raytrace-view.ts<br/>Photorealistic Raytracer + Opt-in Scale/Sky Grid]
+        GEO[optical-geometry-view.ts<br/>conformal-funnel-mesh.ts, optical-trumpet-mesh.ts,<br/>flamm-kottler-mesh.ts, geodesic-ray-bundle.ts]
     end
 
     subgraph UI["src/ui/ (Vercel / Geist Mono 3-Tab Workbench)"]
-        HUD[ObservatoryHud.ts<br/>Edge-Pinned Figure Captions & Mode Legend]
-        MP[MathPenroseView.ts<br/>Tab 02: 2x2 Swiss Grid Penrose-Carter + 3 Plots + KaTeX]
-        PV[PaperView.ts<br/>Tab 03: Academic Monograph & Interactive chi Table]
-        CC[ConsoleController.ts<br/>Tab Routing, Live Status Bar & Physical Parameter Console]
+        HUD[observatory-hud.ts<br/>Edge-Pinned Figure Captions, 4pi Sky Split & 3D Pins]
+        MP[math-penrose-view.ts<br/>Tab 02: 2x2 Swiss Grid Penrose-Carter + 3 Plots + KaTeX]
+        PV[paper-view.ts<br/>Tab 03: Academic Monograph & Interactive chi Table]
+        CC[console-controller.ts<br/>Tab Routing, Live Status Bar & Logarithmic chi Console]
     end
 
     C --> SDS
     SDS --> CP
+    SDS --> CF
     SDS --> OE
     SDS --> FE
     SDS --> NG
     SDS --> ENG
+    CF --> GEO
     OE --> GEO
     FE --> GEO
     RT --> OPT

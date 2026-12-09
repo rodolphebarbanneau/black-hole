@@ -14,6 +14,7 @@ import {
   metricLapse,
   opticalRadius,
   shadowHalfAngleRad,
+  skySolidAngleFraction,
   solveCircularOrbitBounds,
   solveHorizons,
   tortoiseCoordinate,
@@ -114,5 +115,23 @@ describe('Exact Schwarzschild-de Sitter (Kottler) Metric & Convergence', () => {
     // ~7.8e15 times larger than apparent Euclidean sphere volume!
     expect(cr.ratioToApparentSphere).toBeGreaterThan(7e15);
     expect(cr.ratioToApparentSphere).toBeLessThan(9e15);
+  });
+
+  it('computes exact 4*pi sky solid-angle split between BH and cosmological horizons', () => {
+    // At vacuum chi = 0, u_obs = 10: sin^2(alpha) = (27/4) * 0.9 / 100 = 0.06075
+    const alphaFar = shadowHalfAngleRad(10, 0);
+    const bhFar = skySolidAngleFraction(alphaFar);
+    expect(bhFar).toBeCloseTo(0.5 * (1 - Math.sqrt(1 - 0.06075)), 10);
+
+    // Exactly at photon sphere u = 1.5 (and Nariai limit chi -> 1^-): exact 50% / 50% hemisphere split
+    expect(skySolidAngleFraction(shadowHalfAngleRad(PHOTON_SPHERE_U, 0))).toBeCloseTo(0.5, 10);
+    expect(skySolidAngleFraction(shadowHalfAngleRad(PHOTON_SPHERE_U, 0.9999))).toBeCloseTo(0.5, 10);
+    expect(skySolidAngleFraction(equilibriumShadowHalfAngleRad(0.9999))).toBeGreaterThan(0.495);
+    expect(skySolidAngleFraction(equilibriumShadowHalfAngleRad(0.9999))).toBeLessThan(0.5);
+
+    // Strictly inside the photon sphere (u_BH < u_obs < 1.5): BH horizon exceeds 50% of the 4*pi sky!
+    const alphaInside = shadowHalfAngleRad(1.2, 0);
+    expect(alphaInside).toBeGreaterThan(Math.PI / 2);
+    expect(skySolidAngleFraction(alphaInside)).toBeGreaterThan(0.65);
   });
 });

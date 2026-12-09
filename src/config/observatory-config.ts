@@ -2,7 +2,7 @@ import type { ObservatoryParams } from '@/physics';
 
 export type WorkspaceTab = 'observatory' | 'math' | 'paper';
 export type ViewMode = 'split' | 'optical' | 'geometry';
-export type GeometryMode = 'lapse' | 'optical' | 'flamm';
+export type GeometryMode = 'conformal' | 'optical' | 'flamm';
 export type CameraPresetId = 'canonical' | 'profile' | 'polar';
 
 export interface OverlayFlags {
@@ -19,8 +19,8 @@ export interface OverlayFlags {
 export interface CameraPresetSpec {
   id: CameraPresetId;
   label: string;
-  lapseCameraPos: [number, number, number];
-  lapseCameraTarget: [number, number, number];
+  conformalCameraPos: [number, number, number];
+  conformalCameraTarget: [number, number, number];
   opticalCameraPos: [number, number, number];
   opticalCameraTarget: [number, number, number];
   flammCameraPos: [number, number, number];
@@ -45,18 +45,18 @@ export const CAMERA_PRESETS: readonly CameraPresetSpec[] = [
   {
     id: 'canonical',
     label: '3/4 View',
-    lapseCameraPos: [5.2, 7.4, 22.8],
-    lapseCameraTarget: [0.0, 2.1, -2.2],
+    conformalCameraPos: [5.2, 11.2, 22.0],
+    conformalCameraTarget: [0.0, -1.6, 0.0],
     opticalCameraPos: [13.0, 8.2, 18.2],
-    opticalCameraTarget: [0.0, 0.2, -1.2],
+    opticalCameraTarget: [0.0, 0.0, 0.0],
     flammCameraPos: [11.5, 8.5, 17.2],
-    flammCameraTarget: [0.0, 0.0, -1.0],
+    flammCameraTarget: [0.0, 0.0, 0.0],
   },
   {
     id: 'profile',
     label: 'Profile',
-    lapseCameraPos: [0.0, 2.8, 22.4],
-    lapseCameraTarget: [0.0, 2.3, -1.0],
+    conformalCameraPos: [0.0, 0.4, 24.5],
+    conformalCameraTarget: [0.0, -1.6, 0.0],
     opticalCameraPos: [0.0, 1.2, 23.0],
     opticalCameraTarget: [0.0, 0.0, 0.0],
     flammCameraPos: [0.0, 1.5, 21.5],
@@ -65,14 +65,31 @@ export const CAMERA_PRESETS: readonly CameraPresetSpec[] = [
   {
     id: 'polar',
     label: 'Polar',
-    lapseCameraPos: [0.0, 25.0, 6.2],
-    lapseCameraTarget: [0.0, 1.8, -1.6],
+    conformalCameraPos: [0.0, 26.0, 6.2],
+    conformalCameraTarget: [0.0, -0.8, 0.0],
     opticalCameraPos: [0.0, 23.5, 5.8],
-    opticalCameraTarget: [0.0, 0.0, -0.8],
+    opticalCameraTarget: [0.0, 0.0, 0.0],
     flammCameraPos: [0.0, 22.5, 5.4],
-    flammCameraTarget: [0.0, 0.0, -0.8],
+    flammCameraTarget: [0.0, 0.0, 0.0],
   },
 ] as const;
+
+export const MAX_CONVERGENCE_ETA = 4.0;
+export const MAX_ASYMPTOTIC_CHI = 1 - Math.pow(10, -MAX_CONVERGENCE_ETA); // 0.9999
+
+/** Exact logarithmic convergence map: eta = -log10(1 - chi) in [0, 4] -> chi in [0, 0.9999]. */
+export function etaToChi(eta: number): number {
+  const clamped = Math.max(0, Math.min(MAX_CONVERGENCE_ETA, eta));
+  if (clamped <= 0) return 0;
+  return 1 - Math.pow(10, -clamped);
+}
+
+/** Inverse logarithmic map: chi in [0, 0.9999] -> eta = -log10(1 - chi) in [0, 4]. */
+export function chiToEta(chi: number): number {
+  const clamped = Math.max(0, Math.min(MAX_ASYMPTOTIC_CHI, chi));
+  if (clamped <= 0) return 0;
+  return Math.max(0, Math.min(MAX_CONVERGENCE_ETA, -Math.log10(Math.max(1e-12, 1 - clamped))));
+}
 
 export function formatSci(value: number, digits = 2): string {
   if (!Number.isFinite(value)) return '∞';

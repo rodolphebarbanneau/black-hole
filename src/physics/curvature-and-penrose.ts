@@ -2,7 +2,7 @@ import {
   PHOTON_SPHERE_U,
   metricLapseDerivative,
   solveHorizons,
-} from './sdsMetric';
+} from './sds-metric';
 
 export interface CurvatureInvariants {
   /** Dimensionless total Kretschmann scalar r_s^4 * K(u; chi) = 12/u^6 + (128/243)*chi^4 */

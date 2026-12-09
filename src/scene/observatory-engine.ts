@@ -7,13 +7,16 @@ import {
 import {
   DEFAULT_OBSERVATORY_PARAMS,
   DEFAULT_OVERLAY_FLAGS,
+  MAX_CONVERGENCE_ETA,
+  chiToEta,
+  etaToChi,
   type CameraPresetId,
   type GeometryMode,
   type OverlayFlags,
   type ViewMode,
-} from '@/config/observatoryConfig';
-import { OpticalRaytraceView } from './OpticalRaytraceView';
-import { OpticalGeometryView } from './OpticalGeometryView';
+} from '@/config/observatory-config';
+import { OpticalRaytraceView } from './optical-raytrace-view';
+import { OpticalGeometryView, type ManifoldProjectedMarkers } from './optical-geometry-view';
 
 export interface PaneRect {
   x: number;
@@ -33,8 +36,15 @@ export interface ObservatoryFrameSnapshot {
   geometryMode: GeometryMode;
   viewMode: ViewMode;
   exposureEv: number;
+  isFullSkyDome: boolean;
   totalWidth: number;
   totalHeight: number;
+  conformalTelemetry: {
+    lambdaScale: number;
+    interiorWallStretch: number;
+    isConverged: boolean;
+  };
+  markers: ManifoldProjectedMarkers;
 }
 
 export interface ObservatoryEngineCallbacks {
@@ -69,7 +79,7 @@ export class ObservatoryEngine {
   private rafId: number | null = null;
   private lastFrameMs = 0;
   private avgFrameMs = 12;
-  private lastUiEmitMs = 0;
+  private lastUiEmitMs = -1000;
 
   private opticalRect: PaneRect = { x: 0, y: 0, width: 1, height: 1, visible: true };
   private geometryRect: PaneRect = { x: 0, y: 0, width: 1, height: 1, visible: true };
@@ -102,13 +112,23 @@ export class ObservatoryEngine {
     this.renderer.setClearColor('#06070a', 1);
     hostElement.appendChild(this.renderer.domElement);
 
-    this.opticalView = new OpticalRaytraceView(hitOptical, (deltaU) => {
-      const nextU = Math.max(1.55, Math.min(20, this.params.uObsUser + deltaU));
-      this.params.uObsUser = nextU;
-      this.params.lockToEquilibrium = false;
-      this.metrics = computeObservatoryMetrics(this.params);
-      this.callbacks.onParamsExternalChange?.({ ...this.params });
-    });
+    this.opticalView = new OpticalRaytraceView(
+      hitOptical,
+      (deltaU) => {
+        const stepScale = this.params.uObsUser < 2.6 ? 0.25 : 1.0;
+        const nextU = Math.max(1.08, Math.min(20, this.params.uObsUser + deltaU * stepScale));
+        this.params.uObsUser = nextU;
+        this.params.lockToEquilibrium = false;
+        this.metrics = computeObservatoryMetrics(this.params);
+        this.callbacks.onParamsExternalChange?.({ ...this.params });
+      },
+      () => {
+        this.params.uObsUser = DEFAULT_OBSERVATORY_PARAMS.uObsUser;
+        this.params.lockToEquilibrium = false;
+        this.metrics = computeObservatoryMetrics(this.params);
+        this.callbacks.onParamsExternalChange?.({ ...this.params });
+      },
+    );
 
     this.geometryView = new OpticalGeometryView(hitGeometry, this.params.chi);
 
@@ -120,6 +140,8 @@ export class ObservatoryEngine {
   public start(): void {
     if (this.rafId !== null) return;
     this.lastFrameMs = performance.now();
+    // Synchronously render & emit frame 0 so HUD captions position immediately with zero flash.
+    this.step(0, this.lastFrameMs);
 
     const loop = (now: number): void => {
       this.rafId = requestAnimationFrame(loop);
@@ -143,9 +165,10 @@ export class ObservatoryEngine {
       this.elapsedTime += dt;
 
       if (this.sweepingChi) {
-        let nextChi = this.params.chi + dt * 0.095;
-        if (nextChi > 1.15) nextChi = 0.0;
-        this.params.chi = nextChi;
+        // Sweep linearly in logarithmic rapidity eta = -log10(1 - chi) in [0, 4] (0 -> 0.9 -> 0.99 -> 0.999 -> 0.9999)
+        let nextEta = chiToEta(this.params.chi) + dt * 0.34;
+        if (nextEta > MAX_CONVERGENCE_ETA) nextEta = 0.0;
+        this.params.chi = etaToChi(nextEta);
         this.metrics = computeObservatoryMetrics(this.params);
         this.callbacks.onParamsExternalChange?.({ ...this.params });
       }
@@ -163,9 +186,15 @@ export class ObservatoryEngine {
       this.renderFrame();
     }
 
-    if (nowMs - this.lastUiEmitMs >= 33) {
+    if (nowMs - this.lastUiEmitMs >= 16) {
       this.lastUiEmitMs = nowMs;
       const optTel = this.opticalView.getOpticalTelemetry();
+      const markers = this.geometryRect.visible
+        ? this.geometryView.getProjectedMarkers(this.geometryRect.width, this.geometryRect.height)
+        : {
+            singularity: { x: 0, y: 0, visible: false },
+            horizon: { x: 0, y: 0, visible: false },
+          };
       this.callbacks.onFrame?.({
         metrics: this.metrics,
         opticalPane: { ...this.opticalRect },
@@ -176,8 +205,11 @@ export class ObservatoryEngine {
         geometryMode: this.geometryView.getGeometryMode(),
         viewMode: this.viewMode,
         exposureEv: optTel.exposureEv,
+        isFullSkyDome: optTel.isFullSkyDome,
         totalWidth: Math.max(1, this.hostElement.clientWidth),
         totalHeight: Math.max(1, this.hostElement.clientHeight),
+        conformalTelemetry: this.geometryView.getConformalTelemetry(),
+        markers,
       });
     }
   }

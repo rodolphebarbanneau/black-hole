@@ -4,7 +4,7 @@ import {
   equilibriumRadius,
   metricLapse,
   solveHorizons,
-} from './sdsMetric';
+} from './sds-metric';
 
 export interface FlammRingSample {
   /** Signed parameter theta in [-thetaMax, +thetaMax] (0 at BH horizon throat u_BH) */

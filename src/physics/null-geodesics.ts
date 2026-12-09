@@ -1,4 +1,4 @@
-import { metricLapse, solveHorizons } from './sdsMetric';
+import { metricLapse, solveHorizons } from './sds-metric';
 
 export interface GeodesicTraceResult {
   points: Array<{ x: number; y: number; z: number; u: number }>;

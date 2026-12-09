@@ -1,27 +1,30 @@
 import {
   PHOTON_SPHERE_U,
+  conformalDilatationFactor,
   evaluateCurvatureInvariants,
   type ObservatoryMetrics,
   type ObservatoryParams,
 } from '@/physics';
 import {
-  formatSci,
+  MAX_ASYMPTOTIC_CHI,
+  chiToEta,
+  etaToChi,
   type CameraPresetId,
   type GeometryMode,
   type OverlayFlags,
   type ViewMode,
   type WorkspaceTab,
-} from '@/config/observatoryConfig';
-import type { ObservatoryEngine, ObservatoryFrameSnapshot } from '@/scene/ObservatoryEngine';
-import { ObservatoryHud } from './ObservatoryHud';
-import { MathPenroseView } from './MathPenroseView';
-import { PaperView } from './PaperView';
+} from '@/config/observatory-config';
+import type { ObservatoryEngine, ObservatoryFrameSnapshot } from '@/scene/observatory-engine';
+import { ObservatoryHud } from './observatory-hud';
+import { MathPenroseView } from './math-penrose-view';
+import { PaperView } from './paper-view';
 
 /**
  * Unified Vercel/Geist Mono controller across:
  * - Header tabs (01 Observatory, 02 Math & Penrose, 03 Paper) + layout segmented control + PNG export
  * - Live physical status bar (regime badge, exact GR summary, live formula)
- * - Strictly physical parameter console (chi, r_obs, Mass, opt-in layers, 4 tabular KPIs)
+ * - Strictly physical parameter console (logarithmic χ → 1⁻, 4 layer toggles, 4 tabular KPIs)
  */
 export class ConsoleController {
   private readonly engine: ObservatoryEngine;
@@ -45,11 +48,6 @@ export class ConsoleController {
   private readonly chiReadout: HTMLElement;
   private readonly chiRegime: HTMLElement;
 
-  private readonly uObsSlider: HTMLInputElement;
-  private readonly uObsReadout: HTMLElement;
-  private readonly btnLockEq: HTMLButtonElement;
-  private readonly massRsReadout: HTMLElement;
-
   private readonly kpiShadow: HTMLElement;
   private readonly kpiShadowSub: HTMLElement;
   private readonly kpiContrast: HTMLElement;
@@ -64,7 +62,6 @@ export class ConsoleController {
   private readonly viewBtns = new Map<ViewMode, HTMLButtonElement>();
   private readonly camBtns = new Map<CameraPresetId, HTMLButtonElement>();
   private readonly geomBtns = new Map<GeometryMode, HTMLButtonElement>();
-  private readonly massBtns = new Map<string, HTMLButtonElement>();
   private readonly layerBtns = new Map<string, HTMLButtonElement>();
 
   constructor(engine: ObservatoryEngine) {
@@ -90,11 +87,6 @@ export class ConsoleController {
     this.chiSlider = document.getElementById('slider-chi') as HTMLInputElement;
     this.chiReadout = document.getElementById('readout-chi') as HTMLElement;
     this.chiRegime = document.getElementById('chi-regime') as HTMLElement;
-
-    this.uObsSlider = document.getElementById('slider-uobs') as HTMLInputElement;
-    this.uObsReadout = document.getElementById('readout-uobs') as HTMLElement;
-    this.btnLockEq = document.getElementById('btn-lock-eq') as HTMLButtonElement;
-    this.massRsReadout = document.getElementById('readout-mass-rs') as HTMLElement;
 
     this.kpiShadow = document.getElementById('kpi-shadow') as HTMLElement;
     this.kpiShadowSub = document.getElementById('kpi-shadow-sub') as HTMLElement;
@@ -191,40 +183,13 @@ export class ConsoleController {
     });
 
     this.chiSlider.addEventListener('input', () => {
-      this.setChiFromUi(parseFloat(this.chiSlider.value));
+      const eta = parseFloat(this.chiSlider.value);
+      this.setChiFromUi(etaToChi(eta));
     });
 
     document.querySelectorAll<HTMLButtonElement>('[data-chi-jump]').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.setChiFromUi(parseFloat(btn.dataset.chiJump ?? '0'));
-      });
-    });
-
-    this.uObsSlider.addEventListener('input', () => {
-      this.btnLockEq.classList.remove('active');
-      this.btnLockEq.setAttribute('aria-pressed', 'false');
-      this.engine.updateParams({
-        uObsUser: parseFloat(this.uObsSlider.value),
-        lockToEquilibrium: false,
-      });
-      this.refreshMetrics(this.engine.getMetrics());
-    });
-
-    this.btnLockEq.addEventListener('click', () => {
-      const next = !this.engine.getParams().lockToEquilibrium;
-      this.btnLockEq.classList.toggle('active', next);
-      this.btnLockEq.setAttribute('aria-pressed', String(next));
-      this.engine.updateParams({ lockToEquilibrium: next });
-      this.refreshMetrics(this.engine.getMetrics());
-    });
-
-    document.querySelectorAll<HTMLButtonElement>('[data-mass-preset]').forEach((btn) => {
-      const val = btn.dataset.massPreset ?? '6.6';
-      this.massBtns.set(val, btn);
-      btn.addEventListener('click', () => {
-        this.engine.updateParams({ log10SolarMasses: parseFloat(val) });
-        for (const [k, b] of this.massBtns) b.classList.toggle('active', k === val);
-        this.refreshMetrics(this.engine.getMetrics());
       });
     });
 
@@ -275,20 +240,14 @@ export class ConsoleController {
       this.btnSweep.classList.remove('active');
       this.btnSweep.textContent = 'SWEEP';
     }
-    const clamped = Math.max(0, Math.min(1.15, chi));
-    this.chiSlider.value = clamped.toFixed(3);
+    const clamped = Math.max(0, Math.min(MAX_ASYMPTOTIC_CHI, chi));
+    this.chiSlider.value = chiToEta(clamped).toFixed(3);
     this.engine.updateParams({ chi: clamped });
     this.refreshMetrics(this.engine.getMetrics());
   }
 
   private syncControlsFromParams(params: ObservatoryParams): void {
-    this.chiSlider.value = params.chi.toFixed(3);
-    this.uObsSlider.value = params.uObsUser.toFixed(2);
-    this.btnLockEq.classList.toggle('active', params.lockToEquilibrium);
-    this.btnLockEq.setAttribute('aria-pressed', String(params.lockToEquilibrium));
-    for (const [k, b] of this.massBtns) {
-      b.classList.toggle('active', Math.abs(parseFloat(k) - params.log10SolarMasses) < 0.05);
-    }
+    this.chiSlider.value = chiToEta(params.chi).toFixed(3);
   }
 
   private syncOverlayButtons(ov: OverlayFlags): void {
@@ -306,86 +265,63 @@ export class ConsoleController {
   }
 
   private refreshMetrics(m: ObservatoryMetrics): void {
-    this.chiReadout.textContent = m.chi.toFixed(3);
-    this.uObsReadout.textContent = m.chi > 1.002 ? 'NONE' : `${m.uObs.toFixed(2)} r_s`;
-    this.massRsReadout.textContent = `r_s ${formatSci(m.schwarzschildRadiusKm, 1)} km`;
+    this.chiReadout.textContent = m.chi.toFixed(4);
 
-    // Regime label, status bar text & exact equation
+    // Regime label, plain-English physical status sentence & exact formula
     const kOptPh = evaluateCurvatureInvariants(PHOTON_SPHERE_U, m.chi).opticalGaussianK;
+    const bhPct = (m.bhSkyFraction * 100).toFixed(1);
+    const cosmoPct = (m.cosmoSkyFraction * 100).toFixed(1);
     let regime = 'SCHWARZSCHILD';
     this.chiRegime.classList.remove('is-warn', 'is-crit');
     this.statusBadge.className = 'ep-tag';
 
-    if (m.chi > 1.002) {
-      regime = 'SUPER-CRITICAL';
-      this.chiRegime.classList.add('is-crit');
-      this.statusBadge.classList.add('ep-conj');
-      this.statusBadge.textContent = 'KANTOWSKI–SACHS';
-      this.statusText.textContent =
-        'f(u) < 0 everywhere: no event horizon and no static observer exist; spacetime becomes a homogeneous spatial cylinder (Σ = ℝ × S², K = 0).';
-      this.statusFormula.textContent = `f_max = ${m.fMax.toFixed(3)} < 0 · u_eq = ${m.uEq.toFixed(2)} r_s`;
-    } else if (m.chi >= 0.994) {
-      regime = 'NARIAI LIMIT';
+    if (m.chi >= 0.99) {
+      regime = 'ASYMPTOTIC → 1⁻';
       this.chiRegime.classList.add('is-crit');
       this.statusBadge.classList.add('ep-interp');
-      this.statusBadge.textContent = 'NARIAI dS₂×S²';
+      this.statusBadge.textContent = 'NARIAI ASYMPTOTE';
       this.statusText.textContent =
-        'Exact degenerate limit: BH and cosmological horizons coalesce at u = 1.50 r_s with identical thermal temperature (T_N = 4/3 T_H) and flat optical curvature.';
-      this.statusFormula.textContent = 'f_max = 0 · L_prop = 3π/2 r_s · K_opt = 0';
+        `Approaching χ → 1⁻: r_BH (${m.horizons.uBH.toFixed(2)}) and r_c (${m.horizons.uCosmo.toFixed(2)} r_s) converge toward 1.50 r_s, BH/Cosmo sky nears 50/50 (${bhPct}% / ${cosmoPct}%), and R_H → ∞.`;
+      this.statusFormula.textContent = `f_max = ${m.fMax.toFixed(5)} · K_opt(1.5) = ${kOptPh.toExponential(1)}`;
     } else if (m.chi >= 0.005) {
       regime = 'SdS STATIC PATCH';
       if (m.chi >= 0.72) this.chiRegime.classList.add('is-warn');
       this.statusBadge.classList.add('ep-gr');
       this.statusBadge.textContent = 'KOTTLER / SdS';
       this.statusText.textContent =
-        `Dual horizons at u_BH = ${m.horizons.uBH.toFixed(2)} and u_c = ${m.horizons.uCosmo.toFixed(2)} r_s bound the static patch; optical circumference diverges toward both horizons.`;
+        `Static patch bounded by BH horizon r_BH = ${m.horizons.uBH.toFixed(2)} r_s and cosmic horizon r_c = ${m.horizons.uCosmo.toFixed(2)} r_s; sky splits ${bhPct}% BH vs. ${cosmoPct}% Cosmo.`;
       this.statusFormula.textContent = `f(u) = 1 − 1/u − (4/27)χ²u² · K_opt(1.5) = ${kOptPh.toFixed(3)}`;
     } else {
       this.statusBadge.classList.add('ep-gr');
       this.statusBadge.textContent = 'SCHWARZSCHILD';
       this.statusText.textContent =
-        'Asymptotically flat static vacuum: photon-sphere throat (u = 1.50, b_crit = 2.60 r_s) opens into an infinite optical flare (R_opt → ∞ as u → 1⁺).';
+        m.uObs < PHOTON_SPHERE_U
+          ? `Inside photon sphere (r_obs = ${m.uObs.toFixed(2)} r_s < 1.50 r_s): BH horizon wraps past 90° and covers ${bhPct}% of the 4π sky (larger than the cosmic sky).`
+          : `Vacuum static black hole: photon sphere at 1.50 r_s creates a 2.60 r_s apparent mouth while interior optical geometry diverges without bound.`;
       this.statusFormula.textContent = 'f(u) = 1 − 1/u · K_opt(1.5) = −0.148';
     }
 
     this.chiRegime.textContent = regime;
-    this.hdrRegimePill.textContent = `${regime} · χ=${m.chi.toFixed(3)}`;
+    this.hdrRegimePill.textContent = `${regime} · χ=${m.chi.toFixed(4)}`;
 
-    // 4 Crisp Tabular Physical KPIs
-    if (m.chi > 1.002) {
-      this.kpiShadow.textContent = 'NONE';
-      this.kpiShadowSub.textContent = 'no BH shadow';
-    } else if (m.chi >= 0.994) {
-      this.kpiShadow.textContent = '180.0°';
-      this.kpiShadowSub.textContent = 'α_eq 90.0°';
-    } else {
-      this.kpiShadow.textContent = `${m.shadowDiameterDeg.toFixed(1)}°`;
-      this.kpiShadowSub.textContent = `α_eq ${m.eqShadowHalfAngleDeg.toFixed(1)}°`;
-    }
+    // 4 Crisp, Plainly Labeled Physical Readouts
+    this.kpiShadow.textContent = `${bhPct}% / ${cosmoPct}%`;
+    this.kpiShadowSub.textContent = `2α_BH ${m.shadowDiameterDeg.toFixed(1)}°`;
 
-    this.kpiContrast.textContent = m.fMax >= 0 ? m.fMax.toFixed(3) : `−${Math.abs(m.fMax).toFixed(3)}`;
+    this.kpiContrast.textContent = m.fMax < 0.001 ? m.fMax.toExponential(1) : m.fMax.toFixed(4);
     this.kpiContrastFill.style.width = `${Math.max(0, Math.min(1, m.fMax)) * 100}%`;
     this.kpiContrastFill.style.background =
-      m.chi >= 0.994 ? '#e5534b' : m.chi >= 0.72 ? '#d4a24c' : '#f4f4f5';
+      m.chi >= 0.99 ? '#e5534b' : m.chi >= 0.72 ? '#d4a24c' : '#f4f4f5';
 
-    if (m.chi > 1.002) {
-      this.kpiBcrit.textContent = 'N/A';
-      this.kpiBcritSub.textContent = 'f < 0 ∀u';
-    } else if (!Number.isFinite(m.bCritRs)) {
-      this.kpiBcrit.textContent = '∞';
-      this.kpiBcritSub.textContent = 'K_opt → 0';
-    } else {
-      this.kpiBcrit.textContent = m.bCritRs.toFixed(3);
-      this.kpiBcritSub.textContent = 'R_opt(1.5)';
-    }
+    const lam = conformalDilatationFactor(m.chi);
+    const bCritStr = m.bCritRs >= 100 ? m.bCritRs.toFixed(1) : m.bCritRs.toFixed(2);
+    const lamStr = !Number.isFinite(lam) ? '∞' : lam >= 100 ? `${lam.toFixed(1)}×` : `${lam.toFixed(2)}×`;
+    this.kpiBcrit.textContent = `${bCritStr} r_s`;
+    this.kpiBcritSub.textContent = `λ = ${lamStr}`;
 
-    if (m.chi > 1.002) {
-      this.kpiClock.textContent = 'f < 0';
-      this.kpiClockSub.textContent = 'non-static';
-    } else {
-      this.kpiClock.textContent = m.localClockRate.toFixed(3);
-      this.kpiClockSub.textContent = `u_obs ${m.uObs.toFixed(2)}`;
-    }
+    const uCosmoStr = Number.isFinite(m.horizons.uCosmo) ? m.horizons.uCosmo.toFixed(2) : '∞';
+    this.kpiClock.textContent = `${m.horizons.uBH.toFixed(2)} / ${uCosmoStr}`;
+    this.kpiClockSub.textContent = `clock √f ${m.localClockRate.toFixed(3)}`;
 
     if (this.activeTab === 'math') {
       this.mathView.render(m);

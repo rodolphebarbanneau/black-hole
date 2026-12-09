@@ -4,7 +4,7 @@ import {
   dilationContrast,
   metricLapse,
   solveHorizons,
-} from './sdsMetric';
+} from './sds-metric';
 
 export const BAG_OF_GOLD_CONSTANTS = {
   /** Outer radius of the flat exterior laboratory sheet (scene units) */

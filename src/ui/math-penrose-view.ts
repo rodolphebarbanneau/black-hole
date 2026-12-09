@@ -10,7 +10,7 @@ import {
   superCriticalConformalTime,
   type ObservatoryMetrics,
 } from '@/physics';
-import { formatSci } from '@/config/observatoryConfig';
+import { formatSci } from '@/config/observatory-config';
 
 /**
  * Tab 02: Full-Screen 2x2 Swiss Mathematical & Penrose-Carter Conformal Workbench.

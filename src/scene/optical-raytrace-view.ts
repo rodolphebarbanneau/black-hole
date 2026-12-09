@@ -4,9 +4,16 @@ import {
   BLIT_VERTEX,
   OPTICAL_RAYTRACER_FRAGMENT,
   OPTICAL_RAYTRACER_VERTEX,
-} from '@/shaders/opticalRaytracer.glsl';
-import type { ObservatoryMetrics } from '@/physics';
-import type { OverlayFlags } from '@/config/observatoryConfig';
+} from '@/shaders/optical-raytracer.glsl';
+import {
+  resolveObserverRadius,
+  shadowHalfAngleRad,
+  type ObservatoryMetrics,
+} from '@/physics';
+import type { OverlayFlags } from '@/config/observatory-config';
+
+const REF_U_OBS = 10.0;
+const VACUUM_REF_ALPHA = shadowHalfAngleRad(REF_U_OBS, 0);
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -45,6 +52,7 @@ export class OpticalRaytraceView {
   private lastPointerY = 0;
 
   private latestExposureEv = 0;
+  private latestEdgeAngleRad = (24 * Math.PI) / 180;
 
   private readonly camPosVec = new THREE.Vector3();
   private readonly forwardVec = new THREE.Vector3();
@@ -58,11 +66,18 @@ export class OpticalRaytraceView {
   private readonly onPointerMoveBound: (e: PointerEvent) => void;
   private readonly onPointerUpBound: (e: PointerEvent) => void;
   private readonly onWheelBound: (e: WheelEvent) => void;
+  private readonly onDblClickBound: () => void;
   private readonly onUserAdjustDistance?: (deltaU: number) => void;
+  private readonly onUserResetDistance?: () => void;
 
-  constructor(hitElement: HTMLElement, onUserAdjustDistance?: (deltaU: number) => void) {
+  constructor(
+    hitElement: HTMLElement,
+    onUserAdjustDistance?: (deltaU: number) => void,
+    onUserResetDistance?: () => void,
+  ) {
     this.hitElement = hitElement;
     this.onUserAdjustDistance = onUserAdjustDistance;
+    this.onUserResetDistance = onUserResetDistance;
     this.quadGeo = new THREE.PlaneGeometry(2, 2);
 
     this.renderTarget = new THREE.WebGLRenderTarget(512, 512, {
@@ -126,11 +141,13 @@ export class OpticalRaytraceView {
     this.onPointerMoveBound = this.onPointerMove.bind(this);
     this.onPointerUpBound = this.onPointerUp.bind(this);
     this.onWheelBound = this.onWheel.bind(this);
+    this.onDblClickBound = this.onDblClick.bind(this);
 
     hitElement.addEventListener('pointerdown', this.onPointerDownBound);
     window.addEventListener('pointermove', this.onPointerMoveBound);
     window.addEventListener('pointerup', this.onPointerUpBound);
     hitElement.addEventListener('wheel', this.onWheelBound, { passive: false });
+    hitElement.addEventListener('dblclick', this.onDblClickBound);
   }
 
   private onPointerDown(e: PointerEvent): void {
@@ -165,7 +182,13 @@ export class OpticalRaytraceView {
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
-    this.onUserAdjustDistance?.(Math.sign(e.deltaY) * 0.65);
+    this.onUserAdjustDistance?.(Math.sign(e.deltaY) * 0.55);
+  }
+
+  private onDblClick(): void {
+    this.targetInclinationRad = (13 * Math.PI) / 180;
+    this.targetAzimuthRad = 0;
+    this.onUserResetDistance?.();
   }
 
   public adjustAdaptiveQuality(frameMs: number): void {
@@ -240,26 +263,29 @@ export class OpticalRaytraceView {
       this.rightVec.z, this.upVec.z, this.forwardVec.z,
     );
 
-    // Smooth pinhole (48° full FOV) -> full 4*pi all-sky circular aperture (1.06*pi bezel margin) as chi -> 1
-    const userHalfFovRad = (this.fovDeg * Math.PI) / 360;
-    const chiWide = smoothstep(0.06, 0.86, metrics.chi);
-    const shadowGuard =
-      Math.min(Math.PI * 1.05, metrics.shadowHalfAngleRad * 1.95) *
-      smoothstep(0.03, 0.22, metrics.chi);
-    const edgeAngleRad = Math.max(
-      userHalfFovRad + (Math.PI * 1.06 - userHalfFovRad) * chiWide,
-      shadowGuard,
-    );
-    const projKappa = smoothstep(0.04, 0.22, metrics.chi);
+    // Strictly monotonic equidistant azimuthal FOV tied to canonical u_ref = 10 shadow angle:
+    // - Zero zoom-in / zoom-out oscillation across chi = 0 -> 1 (on-screen shadow grows smoothly 0.36 -> 0.47!)
+    // - If the user scrolls close to/inside the photon sphere (alpha_BH > 0.72 * baseEdge), smoothly widens
+    //   into the full 360-deg all-sky dome so the black hole wrapping >50% of the sky remains clearly visible!
+    const refU = resolveObserverRadius(REF_U_OBS, metrics.chi, false);
+    const refAlpha = Math.max(VACUUM_REF_ALPHA, shadowHalfAngleRad(refU, metrics.chi));
+    const baseEdge = 2.0 * refAlpha + Math.PI * 0.06;
+    const neededEdge = metrics.shadowHalfAngleRad / 0.72;
+    const edgeAngleRad = Math.min(Math.PI * 1.06, Math.max(baseEdge, neededEdge));
+    const projKappa = 1.0;
+    this.latestEdgeAngleRad = edgeAngleRad;
 
     const alphaBH = metrics.shadowHalfAngleRad;
     const gCosmo = Math.max(metrics.dilationContrast, 0.08);
     const autoGain = 1 / Math.pow(gCosmo, 2.4);
     this.latestExposureEv = Math.log2(Math.max(1, autoGain));
 
-    // Exact Stuchlik-Hledik stable disk (chi < 0.08) -> gracefully thinning plunging plasma (fades by chi = 0.72)
+    // Exact Stuchlik-Hledik (1999) accretion disk bounds:
+    // - For chi < 0.08: stable circular orbits strictly inside [u_ISCO, min(11.5, u_OSCO)] (always inside u_eq!)
+    // - For chi >= 0.08: NO bound circular orbits exist beyond u_eq; remaining transient plunging plasma stays
+    //   strictly inside both u_eq (gravitational attraction zone) and 0.84*u_obs so the camera NEVER crashes into it!
     const diskBounds = metrics.diskBounds;
-    const plungeBlend = smoothstep(0.08, 0.26, metrics.chi);
+    const plungeBlend = smoothstep(0.08, 0.28, metrics.chi);
     let diskInner: number;
     let diskOuter: number;
     let diskOpacity: number;
@@ -269,14 +295,13 @@ export class OpticalRaytraceView {
       diskOuter = Math.min(11.5, diskBounds.uOSCO);
       diskOpacity = 1.0;
     } else {
-      const innerTarget = Math.max(metrics.horizons.uBH * 1.04, 1.52);
-      diskInner = 3.0 * (1 - plungeBlend) + innerTarget * plungeBlend;
-      const patchSpan = Math.max(0.03, metrics.horizons.uCosmo - metrics.horizons.uBH);
-      diskOuter = Math.max(
-        diskInner + 0.03,
-        Math.min(11.5, Math.max(metrics.uEq * 1.15, metrics.horizons.uBH + 0.85 * patchSpan)),
-      );
-      diskOpacity = (1 - smoothstep(0.08, 0.72, metrics.chi)) * 0.88;
+      const maxBoundU = Math.min(uObs * 0.84, metrics.uEq * 0.90, 6.0);
+      const innerTarget = Math.max(metrics.horizons.uBH * 1.08, 1.54);
+      diskInner = Math.min(3.75 * (1 - plungeBlend) + innerTarget * plungeBlend, maxBoundU - 0.05);
+      const outerTarget = Math.min(maxBoundU, 3.75 * (1 - plungeBlend) + (innerTarget + 0.65) * plungeBlend);
+      diskOuter = Math.max(diskInner + 0.05, outerTarget);
+      const clearance = smoothstep(0.10, 0.45, maxBoundU - diskInner);
+      diskOpacity = (1 - smoothstep(0.08, 0.48, metrics.chi)) * 0.88 * clearance;
     }
 
     const u = this.rayMaterial.uniforms;
@@ -326,8 +351,16 @@ export class OpticalRaytraceView {
     renderer.render(this.blitScene, this.orthoCam);
   }
 
-  public getOpticalTelemetry(): { exposureEv: number } {
-    return { exposureEv: this.latestExposureEv };
+  public getOpticalTelemetry(): {
+    exposureEv: number;
+    edgeAngleRad: number;
+    isFullSkyDome: boolean;
+  } {
+    return {
+      exposureEv: this.latestExposureEv,
+      edgeAngleRad: this.latestEdgeAngleRad,
+      isFullSkyDome: this.latestEdgeAngleRad >= Math.PI * 0.96,
+    };
   }
 
   public dispose(): void {
@@ -335,6 +368,7 @@ export class OpticalRaytraceView {
     window.removeEventListener('pointermove', this.onPointerMoveBound);
     window.removeEventListener('pointerup', this.onPointerUpBound);
     this.hitElement.removeEventListener('wheel', this.onWheelBound);
+    this.hitElement.removeEventListener('dblclick', this.onDblClickBound);
     this.quadGeo.dispose();
     this.rayMaterial.dispose();
     this.blitMaterial.dispose();

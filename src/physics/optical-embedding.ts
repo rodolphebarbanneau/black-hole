@@ -6,7 +6,7 @@ import {
   equilibriumRadius,
   metricLapse,
   solveHorizons,
-} from './sdsMetric';
+} from './sds-metric';
 
 export interface OpticalRingSample {
   /** Exact hyperbolic radius parameter rho in [-rhoMax, +rhoMax] (0 at photon sphere) */
